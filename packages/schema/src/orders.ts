@@ -125,7 +125,7 @@ export const NormalizedOrderSchema = z.object({
     dolibarrOrderId: z.number(),
     entity: z.number(),
     source: z.string(),
-    originalStatus: z.unknown(),
+    originalStatus: z.union([z.string(), z.number(), z.null()]),
     version: z.string(),
     processedAt: z.string(),
     totalItems: z.number(),
