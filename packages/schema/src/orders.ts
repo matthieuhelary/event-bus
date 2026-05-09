@@ -129,6 +129,8 @@ export const NormalizedOrderSchema = z.object({
     version: z.string(),
     processedAt: z.string(),
     totalItems: z.number(),
+    expeditionId: z.unknown().optional(),
+    expeditionRef: z.unknown().optional(),
   }),
 });
 
