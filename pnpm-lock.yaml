@@ -10,7 +10,7 @@ importers:
     dependencies:
       '@platform/adapters-dolibarr':
         specifier: workspace:*
-        version: link:packages/adapters-dolibarr
+        version: link:packages/adapters/dolibarr
       '@platform/schema':
         specifier: workspace:*
         version: link:packages/schema
@@ -31,7 +31,14 @@ importers:
         specifier: ^2.0.0
         version: 2.1.9(@types/node@20.19.40)
 
-  packages/adapters-dolibarr: {}
+  packages/adapters/dolibarr:
+    dependencies:
+      '@platform/schema':
+        specifier: workspace:*
+        version: link:../../schema
+      zod:
+        specifier: ^3.22.0
+        version: 3.25.76
 
   packages/schema:
     dependencies:
