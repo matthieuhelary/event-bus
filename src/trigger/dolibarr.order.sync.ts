@@ -3,7 +3,8 @@ import { z } from "zod";
 import { normalizeOrder, enrichWithExpedition } from "@platform/adapters-dolibarr";
 import { dolibarrClient } from "../container";
 
-const STAKINI_URL = process.env.STAKINI_URL!;
+const STAKINI_URL = process.env.STAKINI_URL;
+if (!STAKINI_URL) throw new Error("STAKINI_URL env var is not set");
 
 export const dolibarrOrderSync = schemaTask({
   id: "dolibarr-order-sync",
@@ -28,6 +29,7 @@ export const dolibarrOrderSync = schemaTask({
     let order = normalizeOrder(raw, entityStr);
 
     const shippingLinks = (raw.linkedObjectsIds as Record<string, Record<string, unknown>> | undefined)?.shipping ?? {};
+    // Takes the first expedition ID — Dolibarr orders typically have one
     const expeditionId  = Number(Object.values(shippingLinks)[0]) || undefined;
 
     if (expeditionId) {
