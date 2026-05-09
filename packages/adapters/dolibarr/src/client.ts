@@ -26,8 +26,12 @@ export class DolibarrClient {
       throw new Error(`Dolibarr login failed: ${res.status} ${res.statusText}`);
     }
 
-    const data = await res.json() as { success: { token: string } };
-    this.token = data.success.token;
+    const data = await res.json() as { success?: { token?: string } };
+    const token = data?.success?.token;
+    if (!token) {
+      throw new Error("Dolibarr login succeeded but returned no token");
+    }
+    this.token = token;
     return this.token;
   }
 
