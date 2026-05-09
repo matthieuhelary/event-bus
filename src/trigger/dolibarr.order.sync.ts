@@ -1,0 +1,54 @@
+import { logger, schemaTask } from "@trigger.dev/sdk";
+import { z } from "zod";
+import { normalizeOrder, enrichWithExpedition } from "@platform/adapters-dolibarr";
+import { dolibarrClient } from "../container";
+
+const STAKINI_URL = process.env.STAKINI_URL!;
+
+export const dolibarrOrderSync = schemaTask({
+  id: "dolibarr-order-sync",
+  schema: z.object({
+    id:        z.number(),
+    entity_id: z.number(),
+  }),
+  retry: {
+    maxAttempts: 5,
+    factor: 1.8,
+    minTimeoutInMs: 1_000,
+    maxTimeoutInMs: 30_000,
+  },
+  run: async (payload) => {
+    const { id, entity_id } = payload;
+    const entityStr = String(entity_id);
+
+    logger.log("Fetching order", { id, entity_id });
+    const raw = await dolibarrClient.getOrder(id, entityStr);
+    logger.log("Order fetched", { ref: raw.ref });
+
+    let order = normalizeOrder(raw, entityStr);
+
+    const shippingLinks = (raw.linkedObjectsIds as Record<string, Record<string, unknown>> | undefined)?.shipping ?? {};
+    const expeditionId  = Number(Object.values(shippingLinks)[0]) || undefined;
+
+    if (expeditionId) {
+      logger.log("Fetching expedition", { expeditionId });
+      const expedition = await dolibarrClient.getExpedition(expeditionId);
+      order = enrichWithExpedition(order, expedition);
+      logger.log("Expedition merged", { ref: expedition.ref });
+    }
+
+    logger.log("Posting to Stakini", { externalId: order.externalId });
+    const res = await fetch(`${STAKINI_URL}/orders`, {
+      method:  "POST",
+      headers: { "Content-Type": "application/json" },
+      body:    JSON.stringify(order),
+    });
+
+    if (!res.ok) {
+      throw new Error(`Stakini POST failed: ${res.status} ${res.statusText}`);
+    }
+
+    logger.log("Order synced", { externalId: order.externalId });
+    return { externalId: order.externalId, items: order.metadata.totalItems };
+  },
+});
