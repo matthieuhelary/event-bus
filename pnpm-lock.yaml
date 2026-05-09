@@ -8,6 +8,12 @@ importers:
 
   .:
     dependencies:
+      '@platform/adapters-dolibarr':
+        specifier: workspace:*
+        version: link:packages/adapters-dolibarr
+      '@platform/schema':
+        specifier: workspace:*
+        version: link:packages/schema
       '@trigger.dev/sdk':
         specifier: ^4.4.5
         version: 4.4.5(zod@3.25.76)
@@ -24,6 +30,14 @@ importers:
       vitest:
         specifier: ^2.0.0
         version: 2.1.9(@types/node@20.19.40)
+
+  packages/adapters-dolibarr: {}
+
+  packages/schema:
+    dependencies:
+      zod:
+        specifier: ^3.22.0
+        version: 3.25.76
 
 packages:
 
