@@ -1,0 +1,20 @@
+{
+  "name": "@platform/trigger",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "dependencies": {
+    "@trigger.dev/sdk": "^4.4.5",
+    "@platform/schema": "workspace:*",
+    "@platform/adapters-dolibarr": "workspace:*"
+  },
+  "devDependencies": {
+    "@trigger.dev/build": "^4.4.5",
+    "vitest": "^2.0.0",
+    "typescript": "^5.0.0",
+    "@types/node": "^20.0.0"
+  }
+}
