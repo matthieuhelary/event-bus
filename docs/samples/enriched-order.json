@@ -1,432 +1,245 @@
 {
   "externalId": "COM107627",
-  "shop": {
-    "id": "shop_default",
-    "name": "Default Shop",
-    "warehouse": "WH_DEFAULT"
+  "marketplaceRef": "SL.CB.260080",
+  "status": "confirmed",
+  "orderDate": "2026-05-05T22:00:00.000Z",
+  "shop": "negostock_com",
+  "salesperson": {
+    "externalId": "52",
+    "firstName": null,
+    "lastName": null,
+    "email": null
   },
   "customer": {
     "externalId": "371726",
-    "email": "",
+    "company": "",
     "firstName": "",
     "lastName": "",
+    "email": null,
     "phone": "",
-    "mobile": "",
-    "company": "",
     "vatNumber": "",
-    "customerCode": "",
-    "website": "",
-    "siret": "",
-    "ape": ""
+    "companyNumber": "",
+    "customerCode": ""
   },
   "billingAddress": {
-    "firstName": "",
-    "lastName": "",
-    "company": "",
-    "address1": "",
-    "address2": "",
-    "city": "",
-    "state": "",
-    "postalCode": "",
-    "country": "",
-    "phone": "",
-    "email": ""
-  },
-  "shippingAddress": {
+    "company": "Sicae De Precy St Martin",
     "firstName": "Cindy Bernhard",
-    "lastName": "Sicae De Precy St Martin",
-    "company": "",
-    "address1": "28 RUE HAUTEFEUILLE",
-    "address2": "",
+    "lastName": "",
+    "line1": "28 RUE HAUTEFEUILLE",
+    "line2": null,
     "city": "PINEY",
-    "state": "",
     "postalCode": "10220",
-    "country": "FR",
+    "department": "10",
+    "countryCode": "FR",
     "phone": "03 25 70 96 00",
-    "email": ""
+    "email": null
   },
-  "items": [
-    {
-      "externalId": "13989",
-      "name": "Vestiaire industrie propre 2 cases - Livré monté - H180 x L60 x P50 cm - Structure grise/Portes bleues",
-      "description": "",
-      "quantity": 1,
-      "price": 149,
-      "totalPrice": 149,
-      "sku": "103660",
-      "barcode": "",
-      "category": "",
-      "product": {
-        "weight": 37.5,
-        "dimensions": {
-          "length": 0,
-          "width": 0,
-          "height": 0
-        },
-        "stock": 0,
-        "batch": "",
-        "serialNumber": ""
-      },
-      "shipment": {
-        "method": "COLISSIMO",
-        "carrier": {
-          "id": "1",
-          "name": "La Poste Colissimo",
-          "code": "COLISSIMO",
-          "trackingUrl": "https://www.laposte.fr/outils/suivre-vos-envois"
-        },
-        "warehouse": {
-          "id": "1",
-          "code": "WH_MAIN",
-          "name": "Main Warehouse",
-          "address": "123 Main St, Paris"
-        },
-        "weight": 37.5,
-        "dimensions": {
-          "length": 0,
-          "width": 0,
-          "height": 0
-        },
-        "fragile": false,
-        "status": "pending"
-      },
-      "taxes": [
-        {
-          "rate": 20,
-          "amount": 29.8,
-          "type": "VAT"
-        }
-      ],
-      "customFields": {
-        "dolibarrLineId": "1768368",
-        "specialPrice": "0",
-        "discountPercent": 0
-      }
-    },
-    {
-      "externalId": "0",
-      "name": "valdelia",
-      "description": "valdelia",
-      "quantity": 1,
-      "price": 26.82,
-      "totalPrice": 26.82,
-      "sku": "",
-      "barcode": "",
-      "category": "",
-      "product": {
-        "weight": 0,
-        "dimensions": {
-          "length": 0,
-          "width": 0,
-          "height": 0
-        },
-        "stock": 0,
-        "batch": "",
-        "serialNumber": ""
-      },
-      "shipment": {
-        "method": "COLISSIMO",
-        "carrier": {
-          "id": "1",
-          "name": "La Poste Colissimo",
-          "code": "COLISSIMO",
-          "trackingUrl": "https://www.laposte.fr/outils/suivre-vos-envois"
-        },
-        "warehouse": {
-          "id": "1",
-          "code": "WH_MAIN",
-          "name": "Main Warehouse",
-          "address": "123 Main St, Paris"
-        },
-        "weight": 0,
-        "dimensions": {
-          "length": 0,
-          "width": 0,
-          "height": 0
-        },
-        "fragile": false,
-        "status": "pending"
-      },
-      "taxes": [
-        {
-          "rate": 20,
-          "amount": 5.36,
-          "type": "VAT"
-        }
-      ],
-      "customFields": {
-        "dolibarrLineId": "1768369",
-        "specialPrice": "0",
-        "discountPercent": 0
-      }
-    },
-    {
-      "externalId": "13686",
-      "name": "Fermeture loquet pour cadenas pour vestiaire monobloc",
-      "description": "",
-      "quantity": 2,
-      "price": 5,
-      "totalPrice": 10,
-      "sku": "103357",
-      "barcode": "",
-      "category": "",
-      "product": {
-        "weight": 0.4,
-        "dimensions": {
-          "length": 0,
-          "width": 0,
-          "height": 0
-        },
-        "stock": 0,
-        "batch": "",
-        "serialNumber": ""
-      },
-      "shipment": {
-        "method": "COLISSIMO",
-        "carrier": {
-          "id": "1",
-          "name": "La Poste Colissimo",
-          "code": "COLISSIMO",
-          "trackingUrl": "https://www.laposte.fr/outils/suivre-vos-envois"
-        },
-        "warehouse": {
-          "id": "1",
-          "code": "WH_MAIN",
-          "name": "Main Warehouse",
-          "address": "123 Main St, Paris"
-        },
-        "weight": 0.4,
-        "dimensions": {
-          "length": 0,
-          "width": 0,
-          "height": 0
-        },
-        "fragile": false,
-        "status": "pending"
-      },
-      "taxes": [
-        {
-          "rate": 20,
-          "amount": 2,
-          "type": "VAT"
-        }
-      ],
-      "customFields": {
-        "dolibarrLineId": "1768371",
-        "specialPrice": "0",
-        "discountPercent": 0
-      }
-    },
-    {
-      "externalId": "13718",
-      "name": "Vestiaire 4 cases industrie propre - Livré non Monté - H180xL118.7xP50cm-Structure grise/Portes bleues",
-      "description": "",
-      "quantity": 2,
-      "price": 299,
-      "totalPrice": 598,
-      "sku": "103389",
-      "barcode": "",
-      "category": "",
-      "product": {
-        "weight": 69.8,
-        "dimensions": {
-          "length": 0,
-          "width": 0,
-          "height": 0
-        },
-        "stock": 0,
-        "batch": "",
-        "serialNumber": ""
-      },
-      "shipment": {
-        "method": "COLISSIMO",
-        "carrier": {
-          "id": "1",
-          "name": "La Poste Colissimo",
-          "code": "COLISSIMO",
-          "trackingUrl": "https://www.laposte.fr/outils/suivre-vos-envois"
-        },
-        "warehouse": {
-          "id": "1",
-          "code": "WH_MAIN",
-          "name": "Main Warehouse",
-          "address": "123 Main St, Paris"
-        },
-        "weight": 69.8,
-        "dimensions": {
-          "length": 0,
-          "width": 0,
-          "height": 0
-        },
-        "fragile": false,
-        "status": "pending"
-      },
-      "taxes": [
-        {
-          "rate": 20,
-          "amount": 119.6,
-          "type": "VAT"
-        }
-      ],
-      "customFields": {
-        "dolibarrLineId": "1768372",
-        "specialPrice": "0",
-        "discountPercent": 0
-      }
-    },
-    {
-      "externalId": "12893",
-      "name": "Banc en composite - dim: H.40 x L.200 x P.40 cm - coloris gris CH",
-      "description": "",
-      "quantity": 1,
-      "price": 160,
-      "totalPrice": 160,
-      "sku": "102564",
-      "barcode": "",
-      "category": "",
-      "product": {
-        "weight": 19,
-        "dimensions": {
-          "length": 0,
-          "width": 0,
-          "height": 0
-        },
-        "stock": 0,
-        "batch": "",
-        "serialNumber": ""
-      },
-      "shipment": {
-        "method": "COLISSIMO",
-        "carrier": {
-          "id": "1",
-          "name": "La Poste Colissimo",
-          "code": "COLISSIMO",
-          "trackingUrl": "https://www.laposte.fr/outils/suivre-vos-envois"
-        },
-        "warehouse": {
-          "id": "1",
-          "code": "WH_MAIN",
-          "name": "Main Warehouse",
-          "address": "123 Main St, Paris"
-        },
-        "weight": 19,
-        "dimensions": {
-          "length": 0,
-          "width": 0,
-          "height": 0
-        },
-        "fragile": false,
-        "status": "pending"
-      },
-      "taxes": [
-        {
-          "rate": 20,
-          "amount": 32,
-          "type": "VAT"
-        }
-      ],
-      "customFields": {
-        "dolibarrLineId": "1768373",
-        "specialPrice": "0",
-        "discountPercent": 0
-      }
-    },
-    {
-      "externalId": "1768375",
-      "name": "Remise exceptionnelle",
-      "description": "Remise exceptionnelle",
-      "quantity": 1,
-      "price": 0,
-      "totalPrice": 0,
-      "sku": "",
-      "barcode": "",
-      "category": "",
-      "product": {
-        "weight": 0,
-        "dimensions": {
-          "length": 0,
-          "width": 0,
-          "height": 0
-        },
-        "stock": 0,
-        "batch": "",
-        "serialNumber": ""
-      },
-      "shipment": {
-        "method": "COLISSIMO",
-        "carrier": {
-          "id": "1",
-          "name": "La Poste Colissimo",
-          "code": "COLISSIMO",
-          "trackingUrl": "https://www.laposte.fr/outils/suivre-vos-envois"
-        },
-        "warehouse": {
-          "id": "1",
-          "code": "WH_MAIN",
-          "name": "Main Warehouse",
-          "address": "123 Main St, Paris"
-        },
-        "weight": 0,
-        "dimensions": {
-          "length": 0,
-          "width": 0,
-          "height": 0
-        },
-        "fragile": false,
-        "status": "pending"
-      },
-      "taxes": [
-        {
-          "rate": 20,
-          "amount": 0,
-          "type": "VAT"
-        }
-      ],
-      "customFields": {
-        "dolibarrLineId": "1768375",
-        "specialPrice": "0",
-        "discountPercent": 200
-      }
-    }
-  ],
   "financial": {
-    "subtotal": 1008.82,
-    "taxAmount": 201.76,
-    "shippingCost": 0,
-    "discountAmount": 0,
-    "total": 1210.58,
     "currency": "EUR",
-    "paymentMethod": "",
-    "paymentTerms": "À la commande",
-    "paymentStatus": "pending"
-  },
-  "dates": {
-    "orderDate": "1778018400",
-    "deliveryDate": null,
-    "createdAt": "",
-    "updatedAt": "1778143480",
-    "validatedAt": null
-  },
-  "status": "pending",
-  "tracking": {
-    "number": "NEG065246",
-    "url": "",
-    "status": "2"
+    "subtotal": {
+      "exclVat": 1008.82,
+      "inclVat": 1210.58
+    },
+    "shipping": {
+      "exclVat": 65,
+      "inclVat": 78
+    },
+    "ecotax": 0,
+    "discount": 0,
+    "tax": 201.76,
+    "total": {
+      "exclVat": 1008.82,
+      "inclVat": 1210.58
+    },
+    "payment": {
+      "terms": "À la commande",
+      "method": null,
+      "status": "paid"
+    }
   },
   "notes": {
     "public": "* DISPONIBLE EN STOCK",
-    "private": "",
-    "delivery": ""
+    "private": null,
+    "delivery": null
   },
+  "shipments": [
+    {
+      "externalId": "EXCOM020129",
+      "erpId": 335069,
+      "status": "dispatched",
+      "carrier": {
+        "id": "25",
+        "name": "Kuehne Nagel",
+        "code": "kuehne_nagel",
+        "ediClass": "ediKuehne"
+      },
+      "warehouse": {
+        "erpId": "3",
+        "externalId": null,
+        "name": null
+      },
+      "deliveryMethod": {
+        "mode": "curbside",
+        "label": null,
+        "timeWindow": null,
+        "price": {
+          "exclVat": 65,
+          "inclVat": 78
+        },
+        "estimatedWindow": {
+          "minDays": null,
+          "maxDays": null
+        }
+      },
+      "tracking": {
+        "number": "NEG065246",
+        "url": null,
+        "status": null
+      },
+      "packaging": {
+        "pallets": 2,
+        "packages": null,
+        "weightKg": 234
+      },
+      "dates": {
+        "requestedAt": "2026-05-06T08:58:42.000Z",
+        "preparedAt": "2026-05-06T14:22:20.000Z",
+        "dispatchedAt": "2026-05-07T08:44:40.000Z",
+        "customerWishedDate": null,
+        "deliveryPromise": {
+          "min": null,
+          "max": null
+        }
+      },
+      "shippingAddress": {
+        "company": "Sicae De Precy St Martin",
+        "firstName": "Cindy Bernhard",
+        "lastName": "",
+        "line1": "28 RUE HAUTEFEUILLE",
+        "line2": null,
+        "city": "PINEY",
+        "postalCode": "10220",
+        "department": "10",
+        "countryCode": "FR",
+        "phone": "03 25 70 96 00",
+        "email": null
+      },
+      "items": [
+        {
+          "externalId": "13989",
+          "lineId": "1768368",
+          "sku": "103660",
+          "barcode": null,
+          "name": "Vestiaire industrie propre 2 cases - Livré monté - H180 x L60 x P50 cm - Structure grise/Portes bleues",
+          "quantity": 1,
+          "unitPrice": {
+            "exclVat": 149,
+            "inclVat": 178.8,
+            "vatRate": 20
+          },
+          "totalPrice": {
+            "exclVat": 149,
+            "inclVat": 178.8
+          },
+          "ecotax": 4.88,
+          "weight": 37.5,
+          "volume": null,
+          "marketplace": {
+            "productId": "145",
+            "centralPrice": 69.81
+          }
+        },
+        {
+          "externalId": "13686",
+          "lineId": "1768371",
+          "sku": "103357",
+          "barcode": "3000000009550",
+          "name": "Fermeture loquet pour cadenas pour vestiaire monobloc",
+          "quantity": 2,
+          "unitPrice": {
+            "exclVat": 5,
+            "inclVat": 6,
+            "vatRate": 20
+          },
+          "totalPrice": {
+            "exclVat": 10,
+            "inclVat": 12
+          },
+          "ecotax": 0,
+          "weight": 0.4,
+          "volume": null,
+          "marketplace": null
+        },
+        {
+          "externalId": "13718",
+          "lineId": "1768372",
+          "sku": "103389",
+          "barcode": "3000000072110",
+          "name": "Vestiaire 4 cases industrie propre - Livré non Monté - H180xL118.7xP50cm-Structure grise/Portes bleues",
+          "quantity": 2,
+          "unitPrice": {
+            "exclVat": 299,
+            "inclVat": 358.8,
+            "vatRate": 20
+          },
+          "totalPrice": {
+            "exclVat": 598,
+            "inclVat": 717.6
+          },
+          "ecotax": 18.14,
+          "weight": 69.8,
+          "volume": null,
+          "marketplace": {
+            "productId": "899",
+            "centralPrice": 124.33526033
+          }
+        },
+        {
+          "externalId": "12893",
+          "lineId": "1768373",
+          "sku": "102564",
+          "barcode": "3000000072288",
+          "name": "Banc en composite - dim: H.40 x L.200 x P.40 cm - coloris gris CH",
+          "quantity": 1,
+          "unitPrice": {
+            "exclVat": 160,
+            "inclVat": 192,
+            "vatRate": 20
+          },
+          "totalPrice": {
+            "exclVat": 160,
+            "inclVat": 192
+          },
+          "ecotax": 3.8,
+          "weight": 19,
+          "volume": 0.05,
+          "marketplace": {
+            "productId": "178",
+            "centralPrice": 68.62614375
+          }
+        }
+      ]
+    }
+  ],
+  "invoices": [
+    {
+      "erpId": 299522,
+      "ref": ""
+    }
+  ],
+  "quotes": [
+    {
+      "erpId": 480286,
+      "ref": ""
+    }
+  ],
   "metadata": {
-    "dolibarrOrderId": 325347,
+    "erpOrderId": 325347,
+    "erpShipmentId": 335069,
+    "erpQuoteId": 480286,
     "entity": 4,
     "source": "dolibarr",
-    "originalStatus": "3",
-    "version": "2.0",
-    "processedAt": "2026-05-11T11:33:36.010Z",
-    "totalItems": 6,
-    "expeditionId": "335069",
-    "expeditionRef": "EXCOM020129"
+    "version": "3.0",
+    "processedAt": "2026-05-11T14:02:53.173Z"
   }
 }

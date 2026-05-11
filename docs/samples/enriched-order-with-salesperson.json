@@ -1,0 +1,245 @@
+{
+  "externalId": "COM107627",
+  "marketplaceRef": "SL.CB.260080",
+  "status": "confirmed",
+  "orderDate": "2026-05-05T22:00:00.000Z",
+  "shop": "negostock_com",
+  "salesperson": {
+    "externalId": "52",
+    "firstName": "Isabelle",
+    "lastName": "Motte",
+    "email": "contact@gosto.com"
+  },
+  "customer": {
+    "externalId": "371726",
+    "company": "",
+    "firstName": "",
+    "lastName": "",
+    "email": null,
+    "phone": "",
+    "vatNumber": "",
+    "companyNumber": "",
+    "customerCode": ""
+  },
+  "billingAddress": {
+    "company": "Sicae De Precy St Martin",
+    "firstName": "Cindy Bernhard",
+    "lastName": "",
+    "line1": "28 RUE HAUTEFEUILLE",
+    "line2": null,
+    "city": "PINEY",
+    "postalCode": "10220",
+    "department": "10",
+    "countryCode": "FR",
+    "phone": "03 25 70 96 00",
+    "email": null
+  },
+  "financial": {
+    "currency": "EUR",
+    "subtotal": {
+      "exclVat": 1008.82,
+      "inclVat": 1210.58
+    },
+    "shipping": {
+      "exclVat": 65,
+      "inclVat": 78
+    },
+    "ecotax": 0,
+    "discount": 0,
+    "tax": 201.76,
+    "total": {
+      "exclVat": 1008.82,
+      "inclVat": 1210.58
+    },
+    "payment": {
+      "terms": "À la commande",
+      "method": null,
+      "status": "paid"
+    }
+  },
+  "notes": {
+    "public": "* DISPONIBLE EN STOCK",
+    "private": null,
+    "delivery": null
+  },
+  "shipments": [
+    {
+      "externalId": "EXCOM020129",
+      "erpId": 335069,
+      "status": "dispatched",
+      "carrier": {
+        "id": "25",
+        "name": "Kuehne Nagel",
+        "code": "kuehne_nagel",
+        "ediClass": "ediKuehne"
+      },
+      "warehouse": {
+        "erpId": "3",
+        "externalId": null,
+        "name": null
+      },
+      "deliveryMethod": {
+        "mode": "curbside",
+        "label": null,
+        "timeWindow": null,
+        "price": {
+          "exclVat": 65,
+          "inclVat": 78
+        },
+        "estimatedWindow": {
+          "minDays": null,
+          "maxDays": null
+        }
+      },
+      "tracking": {
+        "number": "NEG065246",
+        "url": null,
+        "status": null
+      },
+      "packaging": {
+        "pallets": 2,
+        "packages": null,
+        "weightKg": 234
+      },
+      "dates": {
+        "requestedAt": "2026-05-06T08:58:42.000Z",
+        "preparedAt": "2026-05-06T14:22:20.000Z",
+        "dispatchedAt": "2026-05-07T08:44:40.000Z",
+        "customerWishedDate": null,
+        "deliveryPromise": {
+          "min": null,
+          "max": null
+        }
+      },
+      "shippingAddress": {
+        "company": "Sicae De Precy St Martin",
+        "firstName": "Cindy Bernhard",
+        "lastName": "",
+        "line1": "28 RUE HAUTEFEUILLE",
+        "line2": null,
+        "city": "PINEY",
+        "postalCode": "10220",
+        "department": "10",
+        "countryCode": "FR",
+        "phone": "03 25 70 96 00",
+        "email": null
+      },
+      "items": [
+        {
+          "externalId": "13989",
+          "lineId": "1768368",
+          "sku": "103660",
+          "barcode": null,
+          "name": "Vestiaire industrie propre 2 cases - Livré monté - H180 x L60 x P50 cm - Structure grise/Portes bleues",
+          "quantity": 1,
+          "unitPrice": {
+            "exclVat": 149,
+            "inclVat": 178.8,
+            "vatRate": 20
+          },
+          "totalPrice": {
+            "exclVat": 149,
+            "inclVat": 178.8
+          },
+          "ecotax": 4.88,
+          "weight": 37.5,
+          "volume": null,
+          "marketplace": {
+            "productId": "145",
+            "centralPrice": 69.81
+          }
+        },
+        {
+          "externalId": "13686",
+          "lineId": "1768371",
+          "sku": "103357",
+          "barcode": "3000000009550",
+          "name": "Fermeture loquet pour cadenas pour vestiaire monobloc",
+          "quantity": 2,
+          "unitPrice": {
+            "exclVat": 5,
+            "inclVat": 6,
+            "vatRate": 20
+          },
+          "totalPrice": {
+            "exclVat": 10,
+            "inclVat": 12
+          },
+          "ecotax": 0,
+          "weight": 0.4,
+          "volume": null,
+          "marketplace": null
+        },
+        {
+          "externalId": "13718",
+          "lineId": "1768372",
+          "sku": "103389",
+          "barcode": "3000000072110",
+          "name": "Vestiaire 4 cases industrie propre - Livré non Monté - H180xL118.7xP50cm-Structure grise/Portes bleues",
+          "quantity": 2,
+          "unitPrice": {
+            "exclVat": 299,
+            "inclVat": 358.8,
+            "vatRate": 20
+          },
+          "totalPrice": {
+            "exclVat": 598,
+            "inclVat": 717.6
+          },
+          "ecotax": 18.14,
+          "weight": 69.8,
+          "volume": null,
+          "marketplace": {
+            "productId": "899",
+            "centralPrice": 124.33526033
+          }
+        },
+        {
+          "externalId": "12893",
+          "lineId": "1768373",
+          "sku": "102564",
+          "barcode": "3000000072288",
+          "name": "Banc en composite - dim: H.40 x L.200 x P.40 cm - coloris gris CH",
+          "quantity": 1,
+          "unitPrice": {
+            "exclVat": 160,
+            "inclVat": 192,
+            "vatRate": 20
+          },
+          "totalPrice": {
+            "exclVat": 160,
+            "inclVat": 192
+          },
+          "ecotax": 3.8,
+          "weight": 19,
+          "volume": 0.05,
+          "marketplace": {
+            "productId": "178",
+            "centralPrice": 68.62614375
+          }
+        }
+      ]
+    }
+  ],
+  "invoices": [
+    {
+      "erpId": 299522,
+      "ref": ""
+    }
+  ],
+  "quotes": [
+    {
+      "erpId": 480286,
+      "ref": ""
+    }
+  ],
+  "metadata": {
+    "erpOrderId": 325347,
+    "erpShipmentId": 335069,
+    "erpQuoteId": 480286,
+    "entity": 4,
+    "source": "dolibarr",
+    "version": "3.0",
+    "processedAt": "2026-05-11T14:02:53.173Z"
+  }
+}
