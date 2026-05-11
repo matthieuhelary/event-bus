@@ -1,6 +1,57 @@
 import { describe, it, expect } from "vitest";
 import { NormalizedOrderSchema } from "../src/orders";
 
+// Build a minimal valid NormalizedOrder to use as base in tests
+const minimalOrder = {
+  externalId: "CMD-001",
+  shop: { id: "shop_001", name: "Main Store", warehouse: "WH_MAIN" },
+  customer: {
+    externalId: "42", email: "client@example.com", firstName: "Jean", lastName: "Dupont",
+    phone: "", mobile: "", company: "Dupont SAS", vatNumber: "", customerCode: "",
+    website: "", siret: "", ape: "",
+  },
+  billingAddress: {
+    firstName: "Jean", lastName: "Dupont", company: "Dupont SAS",
+    address1: "10 rue de la Paix", address2: "", city: "Paris", state: "",
+    postalCode: "75001", country: "FR", phone: "", email: "",
+  },
+  shippingAddress: {
+    firstName: "Jean", lastName: "Dupont", company: "Dupont SAS",
+    address1: "10 rue de la Paix", address2: "", city: "Paris", state: "",
+    postalCode: "75001", country: "FR", phone: "", email: "",
+  },
+  items: [],
+  financial: {
+    subtotal: 100, taxAmount: 20, shippingCost: 5, discountAmount: 0, total: 125,
+    currency: "EUR", paymentMethod: "", paymentTerms: "", paymentStatus: "pending",
+  },
+  dates: { orderDate: "2026-01-01", deliveryDate: null, createdAt: "2026-01-01", updatedAt: "2026-01-01", validatedAt: null },
+  status: "pending",
+  tracking: { number: "", url: "", status: "" },
+  notes: { public: "", private: "", delivery: "" },
+  metadata: { dolibarrOrderId: 123, entity: 1, source: "dolibarr", originalStatus: "1", version: "2.0", processedAt: "2026-01-01T00:00:00Z", totalItems: 0 },
+};
+
+describe("NormalizedOrderSchema — salesperson", () => {
+  it("accepts a fully enriched salesperson", () => {
+    const order = {
+      ...minimalOrder,
+      salesperson: { externalId: "52", firstName: "Isabelle", lastName: "Motte", email: "contact@gosto.com" },
+    };
+    const result = NormalizedOrderSchema.safeParse(order);
+    expect(result.success).toBe(true);
+  });
+
+  it("accepts salesperson with null name/email fields (pre-enrichment)", () => {
+    const order = {
+      ...minimalOrder,
+      salesperson: { externalId: "52", firstName: null, lastName: null, email: null },
+    };
+    const result = NormalizedOrderSchema.safeParse(order);
+    expect(result.success).toBe(true);
+  });
+});
+
 describe("NormalizedOrderSchema", () => {
   it("parses a valid order", () => {
     const input = {
@@ -47,6 +98,7 @@ describe("NormalizedOrderSchema", () => {
         email: "client@example.com",
       },
       items: [],
+      salesperson: { externalId: "52", firstName: null, lastName: null, email: null },
       financial: {
         subtotal: 100,
         taxAmount: 20,
@@ -136,6 +188,7 @@ describe("NormalizedOrderSchema", () => {
         address2: "", city: "Paris", state: "", postalCode: "75001", country: "FR", phone: "", email: "client@example.com",
       },
       items: [item],
+      salesperson: { externalId: "52", firstName: null, lastName: null, email: null },
       financial: { subtotal: 100, taxAmount: 20, shippingCost: 5, discountAmount: 0, total: 125, currency: "EUR", paymentMethod: "", paymentTerms: "", paymentStatus: "pending" },
       dates: { orderDate: "2026-01-01", deliveryDate: null, createdAt: "2026-01-01", updatedAt: "2026-01-01", validatedAt: null },
       status: "pending",

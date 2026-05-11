@@ -81,8 +81,16 @@ const OrderItemSchema = z.object({
   customFields: z.record(z.unknown()),
 });
 
+const SalespersonSchema = z.object({
+  externalId: z.string(),
+  firstName:  z.string().nullable(),
+  lastName:   z.string().nullable(),
+  email:      z.string().nullable(),
+});
+
 export const NormalizedOrderSchema = z.object({
   externalId: z.string(),
+  salesperson: SalespersonSchema,
   shop: z.object({
     id: z.string(),
     name: z.string(),
