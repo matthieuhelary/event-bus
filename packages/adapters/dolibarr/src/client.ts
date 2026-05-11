@@ -63,6 +63,7 @@ export class DolibarrClient {
     ) as Promise<Record<string, unknown>>;
   }
 
+  // Users are global in Dolibarr — not scoped to any entity. Entity 1 is always correct here.
   async getUser(userId: number): Promise<Record<string, unknown>> {
     return this.get(`/users/${userId}`, "1") as Promise<Record<string, unknown>>;
   }

@@ -75,7 +75,11 @@ describe("DolibarrClient", () => {
     mockFetch
       .mockResolvedValueOnce(makeLoginResponse("test-token"))
       .mockResolvedValueOnce(makeOrderResponse({ id: "52", firstname: "Isabelle", lastname: "Motte", email: "contact@gosto.com" }));
-    const client = new DolibarrClient({ baseUrl: "https://dolibarr.example.com/api/index.php", username: "user", password: "pass" });
+    const client = new DolibarrClient({
+      baseUrl: "https://dolibarr.example.com/api/index.php",
+      username: "user",
+      password: "pass",
+    });
     const user = await client.getUser(52);
     expect(mockFetch.mock.calls[1][0]).toContain("/users/52");
     expect(mockFetch.mock.calls[1][1]?.headers).toMatchObject({ dolapientity: "1" });
