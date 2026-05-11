@@ -1,0 +1,286 @@
+{
+  // ════════════════════════════════════════════════════════════════════════
+  // Normalized Order — canonical internal format
+  // Source: Dolibarr order 325347 (COM107627) + expedition 335069 (EXCOM020129)
+  // Entity: 4 (Negostock.com)
+  //
+  // Legend:
+  //   [DOLIBARR]  → field mapped directly from Dolibarr API response
+  //   [DERIVED]   → computed or transformed from Dolibarr data
+  //   [INVENTED]  → not available in current API response; placeholder / aspirational
+  // ════════════════════════════════════════════════════════════════════════
+
+  // ── Order identity ──────────────────────────────────────────────────────
+  "externalId": "COM107627",                    // [DOLIBARR] ref
+  "marketplaceRef": "SL.CB.260080",             // [DOLIBARR] ref_ext — Prestashop/marketplace order ref
+  "status": "confirmed",                         // [DERIVED] statut=3 → confirmed
+  "orderDate": "2026-04-01T14:00:00+02:00",     // [DERIVED] date_commande Unix→ISO 8601
+
+  // ── Shop / channel ──────────────────────────────────────────────────────
+  "shop": {
+    "id": "shop_negostock",                     // [DERIVED] SHOP_MAP[entity=4]
+    "name": "Negostock.com",
+    "channel": "B2B_DIRECT"                     // [INVENTED] inferred from B2B context
+  },
+
+  // ── Salesperson ─────────────────────────────────────────────────────────
+  // [INVENTED] user_author_id=52 exists in Dolibarr but name/email not returned by order endpoint
+  "salesperson": null,
+
+  // ── Customer ────────────────────────────────────────────────────────────
+  // thirdparty=null in order response — data sourced from expedition.adresse
+  // Ideally completed via GET /thirdparties/{socid}
+  "customer": {
+    "externalId": "371726",                     // [DOLIBARR] socid
+    "type": "B2B",                              // [INVENTED] inferred from company presence
+    "company": "SICAE DE PRECY ST MARTIN",      // [DOLIBARR] expedition.adresse.lastname (Dolibarr stores company in lastname field)
+    "firstName": "Cindy",                       // [DOLIBARR] expedition.adresse.firstname
+    "lastName": "Bernhard",                     // [DOLIBARR] expedition.adresse.lastname
+    "email": "contact@sicae-precy.fr",          // [INVENTED] not returned by order or expedition endpoint
+    "phone": "03 25 70 96 00",                 // [DOLIBARR] expedition.adresse.phone
+    "vatNumber": "",                            // [INVENTED] available on thirdparty — requires separate GET /thirdparties/{socid}
+    "customerCode": ""                          // [INVENTED] code_client on thirdparty — requires separate GET /thirdparties/{socid}
+  },
+
+  // ── Billing address ─────────────────────────────────────────────────────
+  // [INVENTED] thirdparty=null in order — falling back to expedition.adresse
+  // Production: fetch via GET /thirdparties/{socid}
+  "billingAddress": {
+    "company": "SICAE DE PRECY ST MARTIN",      // [DOLIBARR] expedition.adresse.lastname
+    "firstName": "Cindy",                       // [DOLIBARR] expedition.adresse.firstname
+    "lastName": "Bernhard",
+    "line1": "28 RUE HAUTEFEUILLE",             // [DOLIBARR] expedition.adresse.address
+    "line2": null,
+    "city": "PINEY",                            // [DOLIBARR] expedition.adresse.town
+    "postalCode": "10220",                      // [DOLIBARR] expedition.adresse.zip
+    "department": "10",                         // [DOLIBARR] expedition.adresse.dept — French dept code
+    "countryCode": "FR",                        // [DOLIBARR] expedition.adresse.pays_code
+    "phone": "03 25 70 96 00",
+    "email": "contact@sicae-precy.fr"           // [INVENTED]
+  },
+
+  // ── Financials ──────────────────────────────────────────────────────────
+  "financial": {
+    "currency": "EUR",                          // [DOLIBARR] multicurrency_code
+    "subtotal": {
+      "exclVat": 1008.82,                       // [DOLIBARR] total_ht (products + ecotax line, excl. shipping)
+      "inclVat": 1210.58                        // [DOLIBARR] total_ttc
+    },
+    "shipping": {
+      "exclVat": 65.00,                         // [DOLIBARR] service line product_type=1 (ref=100250) total_ht
+      "inclVat": 78.00                          // [DERIVED] + 20% VAT
+    },
+    "ecotax": 26.82,                            // [DOLIBARR] array_options.options_eco_contribution (= sum of per-line ecotaxes)
+    "discount": 0.00,                           // [DOLIBARR] "Remise exceptionnelle" line total_ht (0 for this order)
+    "tax": 201.76,                              // [DOLIBARR] total_tva
+    "total": {
+      "exclVat": 1008.82,                       // [DOLIBARR] total_ht
+      "inclVat": 1210.58                        // [DOLIBARR] total_ttc
+    },
+    "payment": {
+      "terms": "À la commande",                 // [DOLIBARR] cond_reglement — pay on order
+      "method": null,                           // [DOLIBARR] mode_reglement_code=null (not recorded)
+      "status": "paid"                          // [DERIVED] billed=1 → paid
+    }
+  },
+
+  // ── Notes ───────────────────────────────────────────────────────────────
+  "notes": {
+    "public": "* DISPONIBLE EN STOCK",          // [DOLIBARR] note_public
+    "private": null,                            // [DOLIBARR] note_private (empty)
+    "delivery": "Livraison par semi-remorque au pied du camion." // [INVENTED] inferred from delivery method
+  },
+
+  // ── Shipments ───────────────────────────────────────────────────────────
+  // One entry per Dolibarr expedition (linkedObjectsIds.shipping → 335069)
+  // Each shipment is self-contained: address + items + carrier + delivery method
+  "shipments": [
+    {
+      "externalId": "EXCOM020129",              // [DOLIBARR] expedition.ref
+      "dolibarrId": 335069,                     // [DOLIBARR] expedition.id
+      "status": "dispatched",                    // [DERIVED] expe_statut=2 → dispatched
+
+      // ── Carrier ─────────────────────────────────────────────────────────
+      "carrier": {
+        "id": "25",                             // [DOLIBARR] fk_shipping_method
+        "name": "Kuehne Nagel",                // [DOLIBARR] expedition.transporteur
+        "code": "KN",                           // [INVENTED] short code derived from carrier name
+        "ediClass": "ediKuehne"                // [DOLIBARR] expedition.edi_class
+      },
+
+      // ── Delivery method ─────────────────────────────────────────────────
+      // Elevated from Dolibarr service line: product_type=1, ref=100250
+      // Label: "Livraison simple = au pied du camion entre 08h00 et 18h00"
+      "deliveryMethod": {
+        // mode enum: CURBSIDE | HOME_DELIVERY | THRESHOLD | ROOM_OF_CHOICE | RELAY_POINT | POST_ORDER_SCHEDULED
+        "mode": "CURBSIDE",                     // [DERIVED] "au pied du camion/bâtiment" → CURBSIDE
+        "label": "Livraison simple au pied du bâtiment",
+        "timeWindow": "08:00-18:00",            // [DERIVED] parsed from service line label
+        "price": {
+          "exclVat": 65.00,                     // [DOLIBARR] service line total_ht
+          "inclVat": 78.00                      // [DERIVED] + 20% VAT
+        },
+        "estimatedWindow": {                    // [INVENTED] Dolibarr has no delivery promise engine
+          "minDays": 3,
+          "maxDays": 7
+        }
+      },
+
+      // ── Tracking ────────────────────────────────────────────────────────
+      "tracking": {
+        "number": "NEG065246",                 // [DOLIBARR] expedition.tracking_number
+        "url": null,                            // [INVENTED] carrier tracking URL not returned by Dolibarr
+        "status": null                          // [INVENTED] would come from carrier webhook
+      },
+
+      // ── Freight / colisage ──────────────────────────────────────────────
+      "colisage": {
+        "palettes": 2,                          // [DOLIBARR] expedition.colisage.palette
+        "colis": null,                          // [DOLIBARR] expedition.colisage.colis (empty for this order)
+        "weightKg": 234                         // [DOLIBARR] expedition.colisage.poids
+      },
+
+      // ── Dates (all Unix timestamps → ISO 8601) ───────────────────────────
+      "dates": {
+        "requestedAt": "2026-04-01T15:18:42+02:00",   // [DOLIBARR] expedition.date_demande_prepa
+        "preparedAt": "2026-04-02T20:42:20+02:00",     // [DOLIBARR] expedition.date_prepa_done
+        "dispatchedAt": "2026-04-03T19:04:40+02:00",   // [DOLIBARR] expedition.date_expedition
+        "customerWishedDate": null,                      // [DOLIBARR] date_livraison_cmd — empty for this order
+        "deliveryPromise": {                             // [INVENTED] Dolibarr has no promise engine
+          "min": null,
+          "max": null
+        }
+      },
+
+      // ── Shipping address (from expedition.adresse) ────────────────────────
+      "shippingAddress": {
+        "company": "SICAE DE PRECY ST MARTIN",  // [DOLIBARR] expedition.adresse.lastname
+        "firstName": "Cindy",                   // [DOLIBARR] expedition.adresse.firstname
+        "lastName": "Bernhard",
+        "line1": "28 RUE HAUTEFEUILLE",         // [DOLIBARR] expedition.adresse.address
+        "line2": null,
+        "city": "PINEY",                        // [DOLIBARR] expedition.adresse.town
+        "postalCode": "10220",                  // [DOLIBARR] expedition.adresse.zip
+        "department": "10",                     // [DOLIBARR] expedition.adresse.dept — French dept code
+        "countryCode": "FR",                    // [DOLIBARR] expedition.adresse.pays_code
+        "phone": "03 25 70 96 00",             // [DOLIBARR] expedition.adresse.phone
+        "email": null                           // [DOLIBARR] not returned in expedition.adresse
+      },
+
+      // ── Items ───────────────────────────────────────────────────────────
+      // Physical lines only: product_type=0 AND fk_product≠0
+      // Excluded:
+      //   → "Livraison simple" (product_type=1)      → elevated to deliveryMethod above
+      //   → "valdelia" (fk_product=0, eco-recycling) → folded into financial.ecotax
+      //   → "Remise exceptionnelle" (fk_product=null) → folded into financial.discount
+      "items": [
+        {
+          "externalId": "13989",                // [DOLIBARR] fk_product
+          "lineId": "1768368",                  // [DOLIBARR] rowid — order line ID
+          "sku": "103660",                      // [DOLIBARR] product_ref
+          "barcode": null,                      // [DOLIBARR] product_barcode (not set for this product)
+          "name": "Vestiaire industrie propre 2 cases - Livré monté - H180 x L60 x P50 cm - Structure grise/Portes bleues",
+          "quantity": 1,                        // [DOLIBARR] qty
+          "unitPrice": {
+            "exclVat": 149.00,                  // [DOLIBARR] subprice
+            "inclVat": 178.80,                  // [DERIVED] subprice × (1 + tva_tx/100)
+            "vatRate": 20.0                     // [DOLIBARR] tva_tx
+          },
+          "totalPrice": {
+            "exclVat": 149.00,                  // [DOLIBARR] total_ht
+            "inclVat": 178.80                   // [DOLIBARR] total_ttc
+          },
+          "ecotax": 4.88,                       // [DOLIBARR] array_options.options_eco_contribution
+          "weight": 37.5,                       // [DOLIBARR] weight (kg)
+          "volume": null,                       // [DOLIBARR] volume (m³)
+          "marketplace": {
+            "productId": "145",                 // [DOLIBARR] array_options.options_prod_id_presta
+            "centralPrice": 69.81              // [DOLIBARR] array_options.options_price_centrale
+          }
+        },
+        {
+          "externalId": "13686",
+          "lineId": "1768371",
+          "sku": "103357",
+          "barcode": "3000000009550",           // [DOLIBARR] product_barcode
+          "name": "Fermeture loquet pour cadenas pour vestiaire monobloc",
+          "quantity": 2,
+          "unitPrice": {
+            "exclVat": 5.00,
+            "inclVat": 6.00,
+            "vatRate": 20.0
+          },
+          "totalPrice": {
+            "exclVat": 10.00,
+            "inclVat": 12.00
+          },
+          "ecotax": 0.00,                       // [DOLIBARR] no eco contribution on this line
+          "weight": 0.4,
+          "volume": null,
+          "marketplace": null                   // [DOLIBARR] no Prestashop mapping for this accessory
+        },
+        {
+          "externalId": "13718",
+          "lineId": "1768372",
+          "sku": "103389",
+          "barcode": "3000000072110",
+          "name": "Vestiaire 4 cases industrie propre - Livré non Monté - H180xL118.7xP50cm - Structure grise/Portes bleues",
+          "quantity": 2,
+          "unitPrice": {
+            "exclVat": 299.00,
+            "inclVat": 358.80,
+            "vatRate": 20.0
+          },
+          "totalPrice": {
+            "exclVat": 598.00,
+            "inclVat": 717.60
+          },
+          "ecotax": 18.14,
+          "weight": 69.8,
+          "volume": null,
+          "marketplace": {
+            "productId": "899",
+            "centralPrice": 124.34
+          }
+        },
+        {
+          "externalId": "12893",
+          "lineId": "1768373",
+          "sku": "102564",
+          "barcode": "3000000072288",
+          "name": "Banc en composite - dim: H.40 x L.200 x P.40 cm - coloris gris CH",
+          "quantity": 1,
+          "unitPrice": {
+            "exclVat": 160.00,
+            "inclVat": 192.00,
+            "vatRate": 20.0
+          },
+          "totalPrice": {
+            "exclVat": 160.00,
+            "inclVat": 192.00
+          },
+          "ecotax": 3.80,
+          "weight": 19.0,
+          "volume": 0.05,                       // [DOLIBARR] volume in m³
+          "marketplace": {
+            "productId": "178",
+            "centralPrice": 68.63
+          }
+        }
+      ]
+    }
+  ],
+
+  // ── Metadata ────────────────────────────────────────────────────────────
+  "metadata": {
+    "dolibarrOrderId": 325347,                  // [DOLIBARR] id
+    "dolibarrExpeditionId": 335069,             // [DERIVED] linkedObjectsIds.shipping
+    "dolibarrInvoiceId": 299522,                // [DERIVED] linkedObjectsIds.facture — link only, not embedded
+    "dolibarrPropalId": 480286,                 // [DERIVED] linkedObjectsIds.propal — link only
+    "entity": 4,                                // [DOLIBARR] entity
+    "invoiceRef": "NEG065246",                  // [DOLIBARR] expedition.facture_ref
+    "source": "dolibarr",
+    "version": "3.0",
+    "processedAt": "2026-05-11T10:00:00Z"      // [DERIVED] set at normalization time
+  }
+}
