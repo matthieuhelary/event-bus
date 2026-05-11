@@ -1,208 +1,103 @@
 import { describe, it, expect } from "vitest";
 import { NormalizedOrderSchema } from "../src/orders";
 
-// Build a minimal valid NormalizedOrder to use as base in tests
 const minimalOrder = {
-  externalId: "CMD-001",
-  shop: { id: "shop_001", name: "Main Store", warehouse: "WH_MAIN" },
+  externalId: "COM107627",
+  marketplaceRef: "SL.CB.260080",
+  status: "confirmed",
+  orderDate: "2026-04-01T12:00:00.000Z",
+  shop: "negostock_com",
+  salesperson: { externalId: "52", firstName: null, lastName: null, email: null },
   customer: {
-    externalId: "42", email: "client@example.com", firstName: "Jean", lastName: "Dupont",
-    phone: "", mobile: "", company: "Dupont SAS", vatNumber: "", customerCode: "",
-    website: "", siret: "", ape: "",
+    externalId: "371726", company: "SICAE", firstName: "Cindy", lastName: "Bernhard",
+    email: null, phone: "", vatNumber: "", companyNumber: "", customerCode: "",
   },
   billingAddress: {
-    firstName: "Jean", lastName: "Dupont", company: "Dupont SAS",
-    address1: "10 rue de la Paix", address2: "", city: "Paris", state: "",
-    postalCode: "75001", country: "FR", phone: "", email: "",
+    company: "SICAE", firstName: "Cindy", lastName: "Bernhard",
+    line1: "28 RUE HAUTEFEUILLE", line2: null,
+    city: "PINEY", postalCode: "10220", department: "10", countryCode: "FR",
+    phone: "", email: null,
   },
-  shippingAddress: {
-    firstName: "Jean", lastName: "Dupont", company: "Dupont SAS",
-    address1: "10 rue de la Paix", address2: "", city: "Paris", state: "",
-    postalCode: "75001", country: "FR", phone: "", email: "",
-  },
-  items: [],
   financial: {
-    subtotal: 100, taxAmount: 20, shippingCost: 5, discountAmount: 0, total: 125,
-    currency: "EUR", paymentMethod: "", paymentTerms: "", paymentStatus: "pending",
+    currency: "EUR",
+    subtotal: { exclVat: 1008.82, inclVat: 1210.58 },
+    shipping: { exclVat: 65.00, inclVat: 78.00 },
+    ecotax: 26.82,
+    discount: 0,
+    tax: 201.76,
+    total:   { exclVat: 1008.82, inclVat: 1210.58 },
+    payment: { terms: "À la commande", method: null, status: "paid" },
   },
-  dates: { orderDate: "2026-01-01", deliveryDate: null, createdAt: "2026-01-01", updatedAt: "2026-01-01", validatedAt: null },
-  status: "pending",
-  tracking: { number: "", url: "", status: "" },
-  notes: { public: "", private: "", delivery: "" },
-  metadata: { dolibarrOrderId: 123, entity: 1, source: "dolibarr", originalStatus: "1", version: "2.0", processedAt: "2026-01-01T00:00:00Z", totalItems: 0 },
-  salesperson: { externalId: "", firstName: null, lastName: null, email: null },
+  notes: { public: "* DISPONIBLE EN STOCK", private: null, delivery: null },
+  shipments: [
+    {
+      externalId: "EXCOM020129",
+      erpId: 335069,
+      status: "dispatched",
+      carrier: { id: "25", name: "Kuehne Nagel", code: "kuehne_nagel", ediClass: "ediKuehne" },
+      warehouse: { erpId: "3", externalId: null, name: null },
+      deliveryMethod: {
+        mode: "curbside", label: null, timeWindow: null,
+        price: { exclVat: 65.00, inclVat: 78.00 },
+        estimatedWindow: { minDays: null, maxDays: null },
+      },
+      tracking: { number: "NEG065246", url: null, status: null },
+      packaging: { pallets: 2, packages: null, weightKg: 234 },
+      dates: {
+        requestedAt: "2026-04-01T13:18:42.000Z", preparedAt: "2026-04-02T14:42:20.000Z",
+        dispatchedAt: "2026-04-03T17:04:40.000Z", customerWishedDate: null,
+        deliveryPromise: { min: null, max: null },
+      },
+      shippingAddress: {
+        company: "SICAE", firstName: "Cindy", lastName: "",
+        line1: "28 RUE HAUTEFEUILLE", line2: null,
+        city: "PINEY", postalCode: "10220", department: "10", countryCode: "FR",
+        phone: "", email: null,
+      },
+      items: [
+        {
+          externalId: "13989", lineId: "1768368", sku: "103660", barcode: null,
+          name: "Vestiaire 2 cases",
+          quantity: 1,
+          unitPrice:  { exclVat: 149.00, inclVat: 178.80, vatRate: 20 },
+          totalPrice: { exclVat: 149.00, inclVat: 178.80 },
+          ecotax: 4.88, weight: 37.5, volume: null,
+          marketplace: { productId: "145", centralPrice: 69.81 },
+        },
+      ],
+    },
+  ],
+  invoices: [{ erpId: 299522, ref: "NEG065246" }],
+  quotes:   [{ erpId: 480286, ref: "" }],
+  metadata: {
+    erpOrderId: 325347, erpShipmentId: 335069, erpQuoteId: 480286,
+    entity: 4, source: "dolibarr", version: "3.0",
+    processedAt: "2026-05-11T10:00:00.000Z",
+  },
 };
 
-describe("NormalizedOrderSchema — salesperson", () => {
-  it("accepts a fully enriched salesperson", () => {
-    const order = {
-      ...minimalOrder,
-      salesperson: { externalId: "52", firstName: "Isabelle", lastName: "Motte", email: "contact@gosto.com" },
-    };
-    const result = NormalizedOrderSchema.safeParse(order);
+describe("NormalizedOrderSchema v3", () => {
+  it("accepts a fully valid order", () => {
+    const result = NormalizedOrderSchema.safeParse(minimalOrder);
+    if (!result.success) console.error(result.error.issues);
     expect(result.success).toBe(true);
   });
 
-  it("accepts salesperson with null name/email fields (pre-enrichment)", () => {
-    const order = {
-      ...minimalOrder,
-      salesperson: { externalId: "52", firstName: null, lastName: null, email: null },
-    };
-    const result = NormalizedOrderSchema.safeParse(order);
-    expect(result.success).toBe(true);
-  });
-});
-
-describe("NormalizedOrderSchema", () => {
-  it("parses a valid order", () => {
-    const input = {
-      externalId: "CMD-001",
-      shop: { id: "shop_001", name: "Main Store", warehouse: "WH_MAIN" },
-      customer: {
-        externalId: "42",
-        email: "client@example.com",
-        firstName: "Jean",
-        lastName: "Dupont",
-        phone: "",
-        mobile: "",
-        company: "",
-        vatNumber: "",
-        customerCode: "",
-        website: "",
-        siret: "",
-        ape: "",
-      },
-      billingAddress: {
-        firstName: "Jean",
-        lastName: "Dupont",
-        company: "",
-        address1: "10 rue de la Paix",
-        address2: "",
-        city: "Paris",
-        state: "",
-        postalCode: "75001",
-        country: "FR",
-        phone: "",
-        email: "client@example.com",
-      },
-      shippingAddress: {
-        firstName: "Jean",
-        lastName: "Dupont",
-        company: "",
-        address1: "10 rue de la Paix",
-        address2: "",
-        city: "Paris",
-        state: "",
-        postalCode: "75001",
-        country: "FR",
-        phone: "",
-        email: "client@example.com",
-      },
-      items: [],
-      salesperson: { externalId: "52", firstName: null, lastName: null, email: null },
-      financial: {
-        subtotal: 100,
-        taxAmount: 20,
-        shippingCost: 5,
-        discountAmount: 0,
-        total: 125,
-        currency: "EUR",
-        paymentMethod: "",
-        paymentTerms: "",
-        paymentStatus: "pending",
-      },
-      dates: {
-        orderDate: "2026-01-01",
-        deliveryDate: null,
-        createdAt: "2026-01-01",
-        updatedAt: "2026-01-01",
-        validatedAt: null,
-      },
-      status: "pending",
-      tracking: { number: "", url: "", status: "" },
-      notes: { public: "", private: "", delivery: "" },
-      metadata: {
-        dolibarrOrderId: 1,
-        entity: 1,
-        source: "dolibarr",
-        originalStatus: "1",
-        version: "2.0",
-        processedAt: "2026-01-01T00:00:00.000Z",
-        totalItems: 0,
-      },
-    };
-
-    const result = NormalizedOrderSchema.safeParse(input);
-    expect(result.success).toBe(true);
+  it("accepts null marketplaceRef", () => {
+    expect(NormalizedOrderSchema.safeParse({ ...minimalOrder, marketplaceRef: null }).success).toBe(true);
   });
 
-  it("rejects an order missing externalId", () => {
-    const result = NormalizedOrderSchema.safeParse({ status: "pending" });
-    expect(result.success).toBe(false);
+  it("accepts empty shipments array", () => {
+    expect(NormalizedOrderSchema.safeParse({ ...minimalOrder, shipments: [] }).success).toBe(true);
   });
 
-  it("parses an order with a full item", () => {
-    const item = {
-      externalId: "prod-1",
-      name: "Widget",
-      description: "A widget",
-      quantity: 2,
-      price: 50,
-      totalPrice: 100,
-      sku: "WGT-001",
-      barcode: "",
-      category: "",
-      product: {
-        weight: 0.5,
-        dimensions: { length: 10, width: 5, height: 3 },
-        stock: 10,
-        batch: "",
-        serialNumber: "",
-      },
-      shipment: {
-        method: "COLISSIMO",
-        carrier: { id: "1", name: "La Poste", code: "COLISSIMO", trackingUrl: "https://laposte.fr" },
-        warehouse: { id: "1", code: "WH_MAIN", name: "Main Warehouse", address: "Paris" },
-        weight: 0.5,
-        dimensions: { length: 10, width: 5, height: 3 },
-        fragile: false,
-        status: "pending",
-      },
-      taxes: [{ rate: 20, amount: 20, type: "VAT" }],
-      customFields: { dolibarrLineId: 99, specialPrice: false, discountPercent: 0 },
-    };
+  it("accepts null erpShipmentId and erpQuoteId in metadata", () => {
+    const m = { ...minimalOrder, metadata: { ...minimalOrder.metadata, erpShipmentId: null, erpQuoteId: null } };
+    expect(NormalizedOrderSchema.safeParse(m).success).toBe(true);
+  });
 
-    // Use the valid order from the first test and add the item
-    const input = {
-      externalId: "CMD-001",
-      shop: { id: "shop_001", name: "Main Store", warehouse: "WH_MAIN" },
-      customer: {
-        externalId: "42", email: "client@example.com", firstName: "Jean", lastName: "Dupont",
-        phone: "", mobile: "", company: "", vatNumber: "", customerCode: "", website: "", siret: "", ape: "",
-      },
-      billingAddress: {
-        firstName: "Jean", lastName: "Dupont", company: "", address1: "10 rue de la Paix",
-        address2: "", city: "Paris", state: "", postalCode: "75001", country: "FR", phone: "", email: "client@example.com",
-      },
-      shippingAddress: {
-        firstName: "Jean", lastName: "Dupont", company: "", address1: "10 rue de la Paix",
-        address2: "", city: "Paris", state: "", postalCode: "75001", country: "FR", phone: "", email: "client@example.com",
-      },
-      items: [item],
-      salesperson: { externalId: "52", firstName: null, lastName: null, email: null },
-      financial: { subtotal: 100, taxAmount: 20, shippingCost: 5, discountAmount: 0, total: 125, currency: "EUR", paymentMethod: "", paymentTerms: "", paymentStatus: "pending" },
-      dates: { orderDate: "2026-01-01", deliveryDate: null, createdAt: "2026-01-01", updatedAt: "2026-01-01", validatedAt: null },
-      status: "pending",
-      tracking: { number: "", url: "", status: "" },
-      notes: { public: "", private: "", delivery: "" },
-      metadata: { dolibarrOrderId: 1, entity: 1, source: "dolibarr", originalStatus: 1, version: "2.0", processedAt: "2026-01-01T00:00:00.000Z", totalItems: 1 },
-    };
-
-    const result = NormalizedOrderSchema.safeParse(input);
-    expect(result.success).toBe(true);
-    if (result.success) {
-      expect(result.data.items).toHaveLength(1);
-      expect(result.data.items[0].sku).toBe("WGT-001");
-    }
+  it("accepts enriched salesperson", () => {
+    const o = { ...minimalOrder, salesperson: { externalId: "52", firstName: "Isabelle", lastName: "Motte", email: "contact@gosto.com" } };
+    expect(NormalizedOrderSchema.safeParse(o).success).toBe(true);
   });
 });

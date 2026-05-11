@@ -1,86 +1,5 @@
 import { z } from "zod";
 
-const AddressSchema = z.object({
-  firstName: z.string(),
-  lastName: z.string(),
-  company: z.string(),
-  address1: z.string(),
-  address2: z.string(),
-  city: z.string(),
-  state: z.string(),
-  postalCode: z.string(),
-  country: z.string(),
-  phone: z.string(),
-  email: z.string(),
-});
-
-const CustomerSchema = z.object({
-  externalId: z.string(),
-  email: z.string(),
-  firstName: z.string(),
-  lastName: z.string(),
-  phone: z.string(),
-  mobile: z.string(),
-  company: z.string(),
-  vatNumber: z.string(),
-  customerCode: z.string(),
-  website: z.string(),
-  siret: z.string(),
-  ape: z.string(),
-});
-
-const OrderItemSchema = z.object({
-  externalId: z.string(),
-  name: z.string(),
-  description: z.string(),
-  quantity: z.number(),
-  price: z.number(),
-  totalPrice: z.number(),
-  sku: z.string(),
-  barcode: z.string(),
-  category: z.string(),
-  product: z.object({
-    weight: z.number(),
-    dimensions: z.object({
-      length: z.number(),
-      width: z.number(),
-      height: z.number(),
-    }),
-    stock: z.number(),
-    batch: z.string(),
-    serialNumber: z.string(),
-  }),
-  shipment: z.object({
-    method: z.string(),
-    carrier: z.object({
-      id: z.string(),
-      name: z.string(),
-      code: z.string(),
-      trackingUrl: z.string(),
-    }),
-    warehouse: z.object({
-      id: z.string(),
-      code: z.string(),
-      name: z.string(),
-      address: z.string(),
-    }),
-    weight: z.number(),
-    dimensions: z.object({
-      length: z.number(),
-      width: z.number(),
-      height: z.number(),
-    }),
-    fragile: z.boolean(),
-    status: z.string(),
-  }),
-  taxes: z.array(z.object({
-    rate: z.number(),
-    amount: z.number(),
-    type: z.string(),
-  })),
-  customFields: z.record(z.unknown()),
-});
-
 const SalespersonSchema = z.object({
   externalId: z.string(),
   firstName: z.string().nullable(),
@@ -88,57 +7,153 @@ const SalespersonSchema = z.object({
   email: z.string().nullable(),
 });
 
-export const NormalizedOrderSchema = z.object({
+const CustomerSchema = z.object({
   externalId: z.string(),
-  salesperson: SalespersonSchema,
-  shop: z.object({
+  company: z.string(),
+  firstName: z.string(),
+  lastName: z.string(),
+  email: z.string().nullable(),
+  phone: z.string(),
+  vatNumber: z.string(),
+  companyNumber: z.string(),
+  customerCode: z.string(),
+});
+
+const AddressSchema = z.object({
+  company: z.string(),
+  firstName: z.string(),
+  lastName: z.string(),
+  line1: z.string(),
+  line2: z.string().nullable(),
+  city: z.string(),
+  postalCode: z.string(),
+  department: z.string().nullable(),
+  countryCode: z.string(),
+  phone: z.string(),
+  email: z.string().nullable(),
+});
+
+const AmountSchema = z.object({
+  exclVat: z.number(),
+  inclVat: z.number(),
+});
+
+const ShipmentItemSchema = z.object({
+  externalId: z.string(),
+  lineId: z.string(),
+  sku: z.string(),
+  barcode: z.string().nullable(),
+  name: z.string(),
+  quantity: z.number(),
+  unitPrice: z.object({
+    exclVat: z.number(),
+    inclVat: z.number(),
+    vatRate: z.number(),
+  }),
+  totalPrice: AmountSchema,
+  ecotax: z.number(),
+  weight: z.number(),
+  volume: z.number().nullable(),
+  marketplace: z.object({
+    productId: z.string(),
+    centralPrice: z.number(),
+  }).nullable(),
+});
+
+const ShipmentSchema = z.object({
+  externalId: z.string(),
+  erpId: z.number(),
+  status: z.string(),
+  carrier: z.object({
     id: z.string(),
     name: z.string(),
-    warehouse: z.string(),
+    code: z.string(),
+    ediClass: z.string().nullable(),
   }),
-  customer: CustomerSchema,
-  billingAddress: AddressSchema,
-  shippingAddress: AddressSchema,
-  items: z.array(OrderItemSchema),
-  financial: z.object({
-    subtotal: z.number(),
-    taxAmount: z.number(),
-    shippingCost: z.number(),
-    discountAmount: z.number(),
-    total: z.number(),
-    currency: z.string(),
-    paymentMethod: z.string(),
-    paymentTerms: z.string(),
-    paymentStatus: z.string(),
+  warehouse: z.object({
+    erpId: z.string(),
+    externalId: z.string().nullable(),
+    name: z.string().nullable(),
+  }),
+  deliveryMethod: z.object({
+    mode: z.string(),
+    label: z.string().nullable(),
+    timeWindow: z.string().nullable(),
+    price: AmountSchema,
+    estimatedWindow: z.object({
+      minDays: z.number().nullable(),
+      maxDays: z.number().nullable(),
+    }),
+  }),
+  tracking: z.object({
+    number: z.string().nullable(),
+    url: z.string().nullable(),
+    status: z.string().nullable(),
+  }),
+  packaging: z.object({
+    pallets: z.number().nullable(),
+    packages: z.number().nullable(),
+    weightKg: z.number().nullable(),
   }),
   dates: z.object({
-    orderDate: z.string().nullable(),
-    deliveryDate: z.string().nullable(),
-    createdAt: z.string().nullable(),
-    updatedAt: z.string().nullable(),
-    validatedAt: z.string().nullable(),
+    requestedAt: z.string().nullable(),
+    preparedAt: z.string().nullable(),
+    dispatchedAt: z.string().nullable(),
+    customerWishedDate: z.string().nullable(),
+    deliveryPromise: z.object({
+      min: z.string().nullable(),
+      max: z.string().nullable(),
+    }),
   }),
+  shippingAddress: AddressSchema,
+  items: z.array(ShipmentItemSchema),
+});
+
+export const NormalizedOrderSchema = z.object({
+  externalId: z.string(),
+  marketplaceRef: z.string().nullable(),
   status: z.string(),
-  tracking: z.object({
-    number: z.string(),
-    url: z.string(),
-    status: z.string(),
+  orderDate: z.string(),
+  shop: z.string(),
+  salesperson: SalespersonSchema,
+  customer: CustomerSchema,
+  billingAddress: AddressSchema,
+  financial: z.object({
+    currency: z.string(),
+    subtotal: AmountSchema,
+    shipping: AmountSchema,
+    ecotax: z.number(),
+    discount: z.number(),
+    tax: z.number(),
+    total: AmountSchema,
+    payment: z.object({
+      terms: z.string().nullable(),
+      method: z.string().nullable(),
+      status: z.string(),
+    }),
   }),
   notes: z.object({
-    public: z.string(),
-    private: z.string(),
-    delivery: z.string(),
+    public: z.string().nullable(),
+    private: z.string().nullable(),
+    delivery: z.string().nullable(),
   }),
+  shipments: z.array(ShipmentSchema),
+  invoices: z.array(z.object({
+    erpId: z.number(),
+    ref: z.string(),
+  })),
+  quotes: z.array(z.object({
+    erpId: z.number(),
+    ref: z.string(),
+  })),
   metadata: z.object({
-    dolibarrOrderId: z.number(),
+    erpOrderId: z.number(),
+    erpShipmentId: z.number().nullable(),
+    erpQuoteId: z.number().nullable(),
     entity: z.number(),
     source: z.string(),
-    originalStatus: z.union([z.string(), z.number(), z.null()]),
     version: z.string(),
     processedAt: z.string(),
-    totalItems: z.number(),
-    expeditionId: z.unknown().optional(),
-    expeditionRef: z.unknown().optional(),
   }),
 });
 
