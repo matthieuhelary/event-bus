@@ -40,7 +40,7 @@
     "firstName": "Cindy",                       // [DOLIBARR] expedition.adresse.firstname
     "lastName": "Bernhard",                     // [DOLIBARR] expedition.adresse.lastname
     "email": "contact@sicae-precy.fr",          // [INVENTED] not returned by order or expedition endpoint
-    "phone": "03 25 70 96 00",                 // [DOLIBARR] expedition.adresse.phone
+    "phone": "+33325709600",                 // [DOLIBARR] expedition.adresse.phone
     "vatNumber": "",                            // [INVENTED] available on thirdparty — requires separate GET /thirdparties/{socid}
     "companyNumber": "",                        // [INVENTED] national company registration number (SIRET in FR, CRN in UK…) — thirdparty.siret
     "customerCode": ""                          // [INVENTED] code_client on thirdparty — requires separate GET /thirdparties/{socid}
@@ -59,7 +59,7 @@
     "postalCode": "10220",                      // [DOLIBARR] expedition.adresse.zip
     "department": "10",                         // [DOLIBARR] expedition.adresse.dept — French dept code
     "countryCode": "FR",                        // [DOLIBARR] expedition.adresse.pays_code
-    "phone": "03 25 70 96 00",
+    "phone": "+33325709600",
     "email": "contact@sicae-precy.fr"           // [INVENTED]
   },
 
@@ -167,7 +167,7 @@
         "postalCode": "10220",                  // [DOLIBARR] expedition.adresse.zip
         "department": "10",                     // [DOLIBARR] expedition.adresse.dept — French dept code
         "countryCode": "FR",                    // [DOLIBARR] expedition.adresse.pays_code
-        "phone": "03 25 70 96 00",             // [DOLIBARR] expedition.adresse.phone
+        "phone": "+33325709600",             // [DOLIBARR] expedition.adresse.phone
         "email": null                           // [DOLIBARR] not returned in expedition.adresse
       },
 
