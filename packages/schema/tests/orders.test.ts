@@ -24,7 +24,7 @@ const minimalOrder = {
     ecotax: 26.82,
     discount: 0,
     tax: 201.76,
-    total:   { exclVat: 1008.82, inclVat: 1210.58 },
+    total: { exclVat: 1008.82, inclVat: 1210.58 },
     payment: { terms: "a_la_commande", method: null, status: "paid" },
   },
   notes: { public: "* DISPONIBLE EN STOCK", private: null, delivery: null },
@@ -33,12 +33,11 @@ const minimalOrder = {
       externalId: "EXCOM020129",
       erpId: 335069,
       status: "dispatched",
-      carrier: { id: "25", name: "Kuehne Nagel", code: "kuehne_nagel", ediClass: "ediKuehne" },
-      warehouse: { erpId: "3", externalId: null, name: null },
+      carrier: { name: "Kuehne Nagel", code: "kuehne_nagel", ediClass: "ediKuehne" },
+      warehouse: { code: "wh_ecommerce" },
       deliveryMethod: {
         mode: "curbside", label: null, timeWindow: null,
         price: { exclVat: 65.00, inclVat: 78.00 },
-        estimatedWindow: { minDays: null, maxDays: null },
       },
       tracking: { number: "NEG065246", url: null, status: null },
       packaging: { pallets: 2, packages: null, weightKg: 234 },
@@ -56,13 +55,12 @@ const minimalOrder = {
       },
       items: [
         {
-          externalId: "13989", lineId: "1768368", sku: "103660", barcode: null,
+          externalId: "13989", sku: "103660", barcode: null,
           name: "Vestiaire 2 cases",
           quantity: 1,
           unitPrice:  { exclVat: 149.00, inclVat: 178.80, vatRate: 20 },
           totalPrice: { exclVat: 149.00, inclVat: 178.80 },
           ecotax: 4.88, weight: 37.5, volume: null,
-          marketplace: { productId: "145", centralPrice: 69.81 },
         },
       ],
     },
@@ -70,8 +68,10 @@ const minimalOrder = {
   invoices: [{ erpId: 299522, ref: "NEG065246" }],
   quotes:   [{ erpId: 480286, ref: "" }],
   metadata: {
-    erpOrderId: 325347, erpShipmentId: 335069, erpQuoteId: 480286,
-    entity: 4, source: "dolibarr", version: "3.0",
+    erpOrderId: 325347,
+    erpShipmentIds: [335069],
+    erpQuoteIds: [480286],
+    source: "dolibarr", version: "3.0",
     processedAt: "2026-05-11T10:00:00.000Z",
   },
 };
@@ -87,13 +87,23 @@ describe("NormalizedOrderSchema v3", () => {
     expect(NormalizedOrderSchema.safeParse({ ...minimalOrder, shipments: [] }).success).toBe(true);
   });
 
-  it("accepts null erpShipmentId and erpQuoteId in metadata", () => {
-    const m = { ...minimalOrder, metadata: { ...minimalOrder.metadata, erpShipmentId: null, erpQuoteId: null } };
+  it("accepts empty erpShipmentIds and erpQuoteIds", () => {
+    const m = { ...minimalOrder, metadata: { ...minimalOrder.metadata, erpShipmentIds: [], erpQuoteIds: [] } };
+    expect(NormalizedOrderSchema.safeParse(m).success).toBe(true);
+  });
+
+  it("accepts multiple erpShipmentIds", () => {
+    const m = { ...minimalOrder, metadata: { ...minimalOrder.metadata, erpShipmentIds: [335069, 335070] } };
     expect(NormalizedOrderSchema.safeParse(m).success).toBe(true);
   });
 
   it("accepts enriched salesperson", () => {
     const o = { ...minimalOrder, salesperson: { externalId: "52", firstName: "Isabelle", lastName: "Motte", email: "contact@gosto.com" } };
     expect(NormalizedOrderSchema.safeParse(o).success).toBe(true);
+  });
+
+  it("rejects an order missing required externalId", () => {
+    const { externalId: _, ...withoutId } = minimalOrder;
+    expect(NormalizedOrderSchema.safeParse(withoutId).success).toBe(false);
   });
 });

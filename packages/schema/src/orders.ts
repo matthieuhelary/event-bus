@@ -37,26 +37,23 @@ const AmountSchema = z.object({
   inclVat: z.number(),
 });
 
+const UnitPriceSchema = z.object({
+  exclVat: z.number(),
+  inclVat: z.number(),
+  vatRate: z.number(),
+});
+
 const ShipmentItemSchema = z.object({
   externalId: z.string(),
-  lineId: z.string(),
   sku: z.string(),
   barcode: z.string().nullable(),
   name: z.string(),
   quantity: z.number(),
-  unitPrice: z.object({
-    exclVat: z.number(),
-    inclVat: z.number(),
-    vatRate: z.number(),
-  }),
+  unitPrice: UnitPriceSchema,
   totalPrice: AmountSchema,
   ecotax: z.number(),
   weight: z.number(),
   volume: z.number().nullable(),
-  marketplace: z.object({
-    productId: z.string(),
-    centralPrice: z.number(),
-  }).nullable(),
 });
 
 const ShipmentSchema = z.object({
@@ -64,25 +61,18 @@ const ShipmentSchema = z.object({
   erpId: z.number(),
   status: z.string(),
   carrier: z.object({
-    id: z.string(),
     name: z.string(),
     code: z.string(),
     ediClass: z.string().nullable(),
   }),
   warehouse: z.object({
-    erpId: z.string(),
-    externalId: z.string().nullable(),
-    name: z.string().nullable(),
+    code: z.string(),
   }),
   deliveryMethod: z.object({
     mode: z.string(),
     label: z.string().nullable(),
     timeWindow: z.string().nullable(),
     price: AmountSchema,
-    estimatedWindow: z.object({
-      minDays: z.number().nullable(),
-      maxDays: z.number().nullable(),
-    }),
   }),
   tracking: z.object({
     number: z.string().nullable(),
@@ -142,9 +132,8 @@ export const NormalizedOrderSchema = z.object({
   })),
   metadata: z.object({
     erpOrderId: z.number(),
-    erpShipmentId: z.number().nullable(),
-    erpQuoteId: z.number().nullable(),
-    entity: z.number(),
+    erpShipmentIds: z.array(z.number()),
+    erpQuoteIds: z.array(z.number()),
     source: z.string(),
     version: z.string(),
     processedAt: z.string(),
