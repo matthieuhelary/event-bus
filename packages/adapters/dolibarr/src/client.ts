@@ -62,4 +62,8 @@ export class DolibarrClient {
       entityId,
     ) as Promise<Record<string, unknown>>;
   }
+
+  async getUser(userId: number): Promise<Record<string, unknown>> {
+    return this.get(`/users/${userId}`, "1") as Promise<Record<string, unknown>>;
+  }
 }
