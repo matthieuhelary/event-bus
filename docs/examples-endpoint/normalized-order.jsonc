@@ -137,10 +137,10 @@
         "status": null                          // [INVENTED] would come from carrier webhook
       },
 
-      // ── Freight / colisage ──────────────────────────────────────────────
-      "colisage": {
-        "palettes": 2,                          // [DOLIBARR] expedition.colisage.palette
-        "colis": null,                          // [DOLIBARR] expedition.colisage.colis (empty for this order)
+      // ── Freight packaging ───────────────────────────────────────────────
+      "packaging": {
+        "pallets": 2,                           // [DOLIBARR] expedition.colisage.palette
+        "packages": null,                       // [DOLIBARR] expedition.colisage.colis (empty for this order)
         "weightKg": 234                         // [DOLIBARR] expedition.colisage.poids
       },
 
