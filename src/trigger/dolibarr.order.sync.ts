@@ -1,7 +1,7 @@
 import { logger, schemaTask } from "@trigger.dev/sdk";
 import { z } from "zod";
 import { normalizeOrder, enrichWithExpedition, enrichWithSalesperson } from "@platform/adapters-dolibarr";
-import { dolibarrClient } from "../container";
+import { dolibarrClient, pipelineConfig } from "../container";
 
 const STAKINI_URL = process.env.STAKINI_URL;
 if (!STAKINI_URL) throw new Error("STAKINI_URL env var is not set");
@@ -26,7 +26,7 @@ export const dolibarrOrderSync = schemaTask({
     const raw = await dolibarrClient.getOrder(id, entityStr);
     logger.log("Order fetched", { ref: raw.ref });
 
-    let order = normalizeOrder(raw, entityStr);
+    let order = normalizeOrder(raw, entityStr, pipelineConfig);
 
     const shippingLinks = (raw.linkedObjectsIds as Record<string, Record<string, unknown>> | undefined)?.shipping ?? {};
     // Takes the first expedition ID — Dolibarr orders typically have one
@@ -35,7 +35,7 @@ export const dolibarrOrderSync = schemaTask({
     if (expeditionId) {
       logger.log("Fetching expedition", { expeditionId });
       const expedition = await dolibarrClient.getExpedition(expeditionId, entityStr);
-      order = enrichWithExpedition(order, expedition);
+      order = enrichWithExpedition(order, expedition, pipelineConfig);
       logger.log("Expedition merged", { ref: expedition.ref });
     }
 

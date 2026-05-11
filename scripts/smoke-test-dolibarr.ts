@@ -1,6 +1,6 @@
 import { writeFileSync, mkdirSync } from "fs";
 import { join } from "path";
-import { DolibarrClient, normalizeOrder, enrichWithExpedition, enrichWithSalesperson } from "@platform/adapters-dolibarr";
+import { DolibarrClient, normalizeOrder, enrichWithExpedition, enrichWithSalesperson, pipelineConfig } from "@platform/adapters-dolibarr";
 import { NormalizedOrderSchema } from "@platform/schema";
 import type { NormalizedOrder } from "@platform/schema";
 
@@ -35,7 +35,7 @@ async function testLoginAuth() {
 
 function testNormalization(raw: Record<string, unknown>): NormalizedOrder {
   console.log("\n=== Test 2: Normalization ===");
-  const order = normalizeOrder(raw, ENTITY_ID);
+  const order = normalizeOrder(raw, ENTITY_ID, pipelineConfig);
   const result = NormalizedOrderSchema.safeParse(order);
   if (!result.success) {
     console.error("❌ Schema validation failed:");
@@ -52,14 +52,14 @@ async function testExpeditionEnrichment(
   client: DolibarrClient,
   order: NormalizedOrder,
 ): Promise<NormalizedOrder> {
-  if (!order.metadata.erpShipmentId) {
+  if (!order.metadata.erpShipmentIds[0]) {
     console.log("\n=== Test 3: Expedition enrichment — skipped (no expedition) ===");
     return order;
   }
-  const expeditionId = order.metadata.erpShipmentId;
+  const expeditionId = order.metadata.erpShipmentIds[0];
   console.log(`\n=== Test 3: Expedition enrichment (id ${expeditionId}) ===`);
   const expedition = await client.getExpedition(expeditionId, ENTITY_ID);
-  const enriched   = enrichWithExpedition(order, expedition);
+  const enriched   = enrichWithExpedition(order, expedition, pipelineConfig);
   const result     = NormalizedOrderSchema.safeParse(enriched);
   if (!result.success) {
     console.error("❌ Enriched order schema validation failed:");
