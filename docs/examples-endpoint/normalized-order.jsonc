@@ -21,15 +21,16 @@
   "orderDate": "2026-04-01T14:00:00+02:00",     // [DERIVED] date_commande Unix→ISO 8601
 
   // ── Shop / channel ──────────────────────────────────────────────────────
-  "shop": {
-    "id": "shop_negostock",                     // [DERIVED] SHOP_MAP[entity=4]
-    "name": "Negostock.com",
-    "channel": "b2b_direct"                     // [INVENTED] inferred from B2B context
-  },
+  // enum:  gosto_com | gosto_gc | vestimetal | …
+  "shop": "gosto_com",                      // [DERIVED] SHOP_MAP[entity=4]
 
   // ── Salesperson ─────────────────────────────────────────────────────────
-  // [INVENTED] user_author_id=52 exists in Dolibarr but name/email not returned by order endpoint
-  "salesperson": null,
+  "salesperson": {
+    "externalId": "52",                           // [DOLIBARR] user_author_id
+    "firstName": "Isabelle",                     // [DOLIBARR] GET /users/52 → firstname
+    "lastName": "Motte",                         // [DOLIBARR] GET /users/52 → lastname
+    "email": "contact@gosto.com"                 // [DOLIBARR] GET /users/52 → email
+  },
 
   // ── Customer ────────────────────────────────────────────────────────────
   // thirdparty=null in order response — data sourced from expedition.adresse
@@ -112,6 +113,13 @@
         "ediClass": "ediKuehne"                // [DOLIBARR] expedition.edi_class
       },
 
+      // ── Warehouse ───────────────────────────────────────────────────────
+      "warehouse": {
+        "erpId": "3",                           // [DOLIBARR] expedition.fk_entrepot_prepa
+        "externalId": null,                     // [INVENTED] no external ID mapped yet
+        "name": null                            // [INVENTED] warehouse name not returned in expedition response
+      },
+
       // ── Delivery method ─────────────────────────────────────────────────
       // Elevated from Dolibarr service line: product_type=1, ref=100250
       // Label: "Livraison simple = au pied du camion entre 08h00 et 18h00"
@@ -184,6 +192,11 @@
           "sku": "103660",                      // [DOLIBARR] product_ref
           "barcode": null,                      // [DOLIBARR] product_barcode (not set for this product)
           "name": "Vestiaire industrie propre 2 cases - Livré monté - H180 x L60 x P50 cm - Structure grise/Portes bleues",
+          "supplier": {
+            "externalId": null,                 // [INVENTED] not on Dolibarr order line — would require GET /products/{id}
+            "name": null,                       // [INVENTED] resolved via product.fk_fournprice → supplier
+            "email": null                       // [INVENTED] resolved via supplier record
+          },
           "quantity": 1,                        // [DOLIBARR] qty
           "unitPrice": {
             "exclVat": 149.00,                  // [DOLIBARR] subprice
@@ -208,6 +221,11 @@
           "sku": "103357",
           "barcode": "3000000009550",           // [DOLIBARR] product_barcode
           "name": "Fermeture loquet pour cadenas pour vestiaire monobloc",
+          "supplier": {
+            "externalId": null,                 // [INVENTED] not on Dolibarr order line — would require GET /products/{id}
+            "name": null,
+            "email": null
+          },
           "quantity": 2,
           "unitPrice": {
             "exclVat": 5.00,
@@ -229,6 +247,11 @@
           "sku": "103389",
           "barcode": "3000000072110",
           "name": "Vestiaire 4 cases industrie propre - Livré non Monté - H180xL118.7xP50cm - Structure grise/Portes bleues",
+          "supplier": {
+            "externalId": null,                 // [INVENTED] not on Dolibarr order line — would require GET /products/{id}
+            "name": null,
+            "email": null
+          },
           "quantity": 2,
           "unitPrice": {
             "exclVat": 299.00,
@@ -253,6 +276,11 @@
           "sku": "102564",
           "barcode": "3000000072288",
           "name": "Banc en composite - dim: H.40 x L.200 x P.40 cm - coloris gris CH",
+          "supplier": {
+            "externalId": null,                 // [INVENTED] not on Dolibarr order line — would require GET /products/{id}
+            "name": null,
+            "email": null
+          },
           "quantity": 1,
           "unitPrice": {
             "exclVat": 160.00,
@@ -283,6 +311,17 @@
     {
       "erpId": 299522,                          // [DERIVED] linkedObjectsIds.facture value — ERP internal ID
       "ref": "NEG065246"                        // [DOLIBARR] expedition.facture_ref (available when expedition exists)
+    }
+  ],
+
+  // ── Quotes ──────────────────────────────────────────────────────────────
+  // Cross-references only — full data lives in a future NormalizedQuote schema.
+  // Array because one order can have multiple quotes (revisions, alternatives).
+  // [DERIVED] from linkedObjectsIds.propal — keys are internal link IDs, values are quote IDs.
+  "quotes": [
+    {
+      "erpId": 480286,                          // [DERIVED] linkedObjectsIds.propal value — ERP internal ID
+      "ref": "DEV020129"                        // [INVENTED] quote reference — not directly available on order endpoint
     }
   ],
 
