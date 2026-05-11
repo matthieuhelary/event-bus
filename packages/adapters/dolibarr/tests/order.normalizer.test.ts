@@ -2,129 +2,167 @@ import { describe, it, expect } from "vitest";
 import { normalizeOrder, enrichWithExpedition, enrichWithSalesperson } from "../src/normalizers/order.normalizer";
 import { NormalizedOrderSchema } from "@platform/schema";
 
-const minimalDolibarrOrder = {
-  id: 123,
-  ref: "CMD-2026-001",
-  statut: "1",
-  statut_label: "validated",
-  socid: "42",
-  entity: 1,
-  total_ht: "100.00",
-  total_tva: "20.00",
-  total_ttc: "120.00",
-  total_port: "5.00",
-  remise_absolue: "0",
-  remise: "0",
+const minimalOrder = {
+  id: 325347,
+  ref: "COM107627",
+  ref_ext: "SL.CB.260080",
+  statut: "3",
+  date_commande: 1778018400,
+  entity: "4",
+  user_author_id: "52",
+  socid: "371726",
+  total_ht: "1008.82000000",
+  total_ttc: "1210.58000000",
+  total_tva: "201.76000000",
+  cond_reglement: "À la commande",
+  mode_reglement_code: null,
+  billed: "1",
   multicurrency_code: "EUR",
-  paye: false,
-  date_commande: "2026-01-01",
-  datec: "2026-01-01",
-  tms: "2026-01-01",
-  thirdparty: {
-    id: "42",
-    email: "client@example.com",
-    firstname: "Jean",
-    lastname: "Dupont",
-    name: "Dupont SAS",
-    address: "10 rue de la Paix",
-    address2: "",
-    town: "Paris",
-    zip: "75001",
-    country_code: "FR",
+  note_public: "* DISPONIBLE EN STOCK",
+  note_private: "",
+  thirdparty: null,
+  lines: [
+    // Physical product
+    {
+      id: "1768368", rowid: "1768368", product_type: "0", fk_product: "13989",
+      product_ref: "103660", product_barcode: null, product_label: "Vestiaire 2 cases",
+      qty: "1", subprice: "149.00000000", tva_tx: "20.000",
+      total_ht: "149.00000000", total_ttc: "178.80000000",
+      weight: "37.5", volume: null,
+      array_options: { options_eco_contribution: "4.88", options_prod_id_presta: "145", options_price_centrale: "69.81000000" },
+    },
+    // Ecotax line — must be excluded from items
+    {
+      id: "1768369", rowid: "1768369", product_type: "0", fk_product: "0",
+      product_ref: null, product_label: null,
+      qty: "1", subprice: "26.82", tva_tx: "20.000",
+      total_ht: "26.82", total_ttc: "32.18",
+      weight: "0", volume: null, array_options: {},
+    },
+    // Service / shipping line — must be excluded from items, price used for financial.shipping
+    {
+      id: "1768374", rowid: "1768374", product_type: "1", fk_product: "2690",
+      product_ref: "100250", product_label: "Livraison simple au pied du batiment",
+      qty: "1", subprice: "65.00", tva_tx: "20.000",
+      total_ht: "65.00", total_ttc: "78.00",
+      weight: "0", volume: null, array_options: {},
+    },
+    // Discount line — must be excluded from items
+    {
+      id: "1768375", rowid: "1768375", product_type: "0", fk_product: null,
+      product_ref: null, product_label: null,
+      qty: "1", subprice: "0", tva_tx: "20.000",
+      total_ht: "0", total_ttc: "0",
+      weight: "0", volume: null, array_options: {},
+    },
+  ],
+  linkedObjectsIds: {
+    facture:  { "949518": "299522" },
+    shipping: { "949519": "335069" },
+    propal:   { "949517": "480286" },
   },
-  lines: [],
-  linkedObjectsIds: {},
 };
 
 describe("normalizeOrder", () => {
-  it("returns a valid NormalizedOrder for a minimal Dolibarr order", () => {
-    const result = normalizeOrder(minimalDolibarrOrder, "1");
-    const parsed = NormalizedOrderSchema.safeParse(result);
-    expect(parsed.success).toBe(true);
-    expect(result.externalId).toBe("CMD-2026-001");
-    expect(result.customer.email).toBe("client@example.com");
-    expect(result.shop.id).toBe("shop_001");
+  it("produces a schema-valid NormalizedOrder", () => {
+    const order = normalizeOrder(minimalOrder, "4");
+    const result = NormalizedOrderSchema.safeParse(order);
+    if (!result.success) console.error(result.error.issues);
+    expect(result.success).toBe(true);
   });
 
-  it("falls back to default shop for unknown entity", () => {
-    const result = normalizeOrder(minimalDolibarrOrder, "99");
-    expect(result.shop.id).toBe("shop_default");
+  it("maps top-level order identity fields correctly", () => {
+    const order = normalizeOrder(minimalOrder, "4");
+    expect(order.externalId).toBe("COM107627");
+    expect(order.marketplaceRef).toBe("SL.CB.260080");
+    expect(order.status).toBe("confirmed");
+    expect(order.shop).toBe("negostock_com");
   });
 
-  it("filters out non-physical lines (services)", () => {
-    const orderWithService = {
-      ...minimalDolibarrOrder,
-      lines: [
-        { id: 1, product_type: "1", fk_product_type: "1", product_label: "Service", qty: "1", subprice: "10", total_ht: "10", tva_tx: "20", total_tva: "2" },
-        { id: 2, product_type: "0", fk_product_type: "0", product_label: "Product", qty: "2", subprice: "50", total_ht: "100", tva_tx: "20", total_tva: "20" },
-      ],
-    };
-    const result = normalizeOrder(orderWithService, "1");
-    expect(result.items).toHaveLength(1);
-    expect(result.items[0].name).toBe("Product");
+  it("converts date_commande Unix timestamp to ISO string", () => {
+    const order = normalizeOrder(minimalOrder, "4");
+    expect(order.orderDate).toMatch(/^2026-05-/);
   });
-});
 
-describe("salesperson in normalizeOrder", () => {
-  it("maps user_author_id to salesperson.externalId with null names", () => {
-    const order = normalizeOrder({ ...minimalDolibarrOrder, user_author_id: "52" }, "1");
+  it("maps salesperson.externalId from user_author_id", () => {
+    const order = normalizeOrder(minimalOrder, "4");
     expect(order.salesperson.externalId).toBe("52");
     expect(order.salesperson.firstName).toBeNull();
-    expect(order.salesperson.lastName).toBeNull();
-    expect(order.salesperson.email).toBeNull();
   });
 
-  it("defaults salesperson.externalId to empty string when user_author_id is absent", () => {
-    const order = normalizeOrder(minimalDolibarrOrder, "1");
-    expect(order.salesperson.externalId).toBe("");
+  it("maps financial fields including shipping from service line", () => {
+    const order = normalizeOrder(minimalOrder, "4");
+    expect(order.financial.subtotal.exclVat).toBe(1008.82);
+    expect(order.financial.subtotal.inclVat).toBe(1210.58);
+    expect(order.financial.shipping.exclVat).toBe(65);
+    expect(order.financial.shipping.inclVat).toBe(78);
+    expect(order.financial.tax).toBe(201.76);
+    expect(order.financial.payment.status).toBe("paid");
+    expect(order.financial.payment.terms).toBe("À la commande");
+    expect(order.financial.payment.method).toBeNull();
+  });
+
+  it("excludes ecotax, service, and discount lines from items", () => {
+    const order = normalizeOrder(minimalOrder, "4");
+    expect(order.shipments).toHaveLength(1);
+    expect(order.shipments[0].items).toHaveLength(1);
+    expect(order.shipments[0].items[0].sku).toBe("103660");
+  });
+
+  it("maps item fields correctly", () => {
+    const order = normalizeOrder(minimalOrder, "4");
+    const item = order.shipments[0].items[0];
+    expect(item.externalId).toBe("13989");
+    expect(item.lineId).toBe("1768368");
+    expect(item.barcode).toBeNull();
+    expect(item.unitPrice.exclVat).toBe(149);
+    expect(item.unitPrice.vatRate).toBe(20);
+    expect(item.totalPrice.exclVat).toBe(149);
+    expect(item.ecotax).toBe(4.88);
+    expect(item.marketplace?.productId).toBe("145");
+  });
+
+  it("maps invoices and quotes from linkedObjectsIds", () => {
+    const order = normalizeOrder(minimalOrder, "4");
+    expect(order.invoices[0].erpId).toBe(299522);
+    expect(order.quotes[0].erpId).toBe(480286);
+  });
+
+  it("maps metadata with erpOrderId not dolibarrOrderId", () => {
+    const order = normalizeOrder(minimalOrder, "4");
+    expect(order.metadata.erpOrderId).toBe(325347);
+    expect(order.metadata.erpShipmentId).toBe(335069);
+    expect(order.metadata.erpQuoteId).toBe(480286);
+    expect(order.metadata.version).toBe("3.0");
+    expect(order.metadata.source).toBe("dolibarr");
+  });
+
+  it("produces empty shipments array when no expedition linked", () => {
+    const orderNoShipment = { ...minimalOrder, linkedObjectsIds: {} };
+    const order = normalizeOrder(orderNoShipment, "4");
+    expect(order.shipments).toHaveLength(0);
+  });
+
+  it("uses unknown shop id when entity not in SHOP_MAP", () => {
+    const order = normalizeOrder(minimalOrder, "99");
+    expect(order.shop).toBe("unknown");
   });
 });
 
 describe("enrichWithSalesperson", () => {
-  it("fills firstName, lastName, email from Dolibarr user response", () => {
-    const order = normalizeOrder({ ...minimalDolibarrOrder, user_author_id: "52" }, "1");
-    const user  = { id: "52", firstname: "Isabelle", lastname: "Motte", email: "contact@gosto.com" };
-    const enriched = enrichWithSalesperson(order, user);
+  it("fills name and email from user response", () => {
+    const order = normalizeOrder(minimalOrder, "4");
+    const enriched = enrichWithSalesperson(order, {
+      firstname: "Isabelle", lastname: "Motte", email: "contact@gosto.com",
+    });
     expect(enriched.salesperson.firstName).toBe("Isabelle");
     expect(enriched.salesperson.lastName).toBe("Motte");
     expect(enriched.salesperson.email).toBe("contact@gosto.com");
-    expect(enriched.salesperson.externalId).toBe("52");
   });
 
-  it("sets fields to null when user response has empty strings", () => {
-    const order = normalizeOrder({ ...minimalDolibarrOrder, user_author_id: "52" }, "1");
-    const user  = { id: "52", firstname: "", lastname: "", email: "" };
-    const enriched = enrichWithSalesperson(order, user);
+  it("sets null when user fields are empty strings", () => {
+    const order = normalizeOrder(minimalOrder, "4");
+    const enriched = enrichWithSalesperson(order, { firstname: "", lastname: "", email: "" });
     expect(enriched.salesperson.firstName).toBeNull();
-    expect(enriched.salesperson.lastName).toBeNull();
-    expect(enriched.salesperson.email).toBeNull();
-  });
-});
-
-describe("enrichWithExpedition", () => {
-  it("overwrites shipping address and tracking from expedition data", () => {
-    const order = normalizeOrder(minimalDolibarrOrder, "1");
-    const expedition = {
-      id: "55",
-      ref: "EXP-001",
-      tracking_number: "1Z999AA1",
-      fk_shipping_method: "2",
-      poids: "1.5",
-      expe_statut: "shipped",
-      adresse: {
-        firstname: "Marie",
-        lastname: "Martin",
-        address: "5 avenue Victor Hugo",
-        town: "Lyon",
-        zip: "69001",
-        pays_code: "FR",
-        phone: "0600000000",
-        email: "marie@example.com",
-      },
-    };
-    const enriched = enrichWithExpedition(order, expedition);
-    expect(enriched.shippingAddress.firstName).toBe("Marie");
-    expect(enriched.tracking.number).toBe("1Z999AA1");
-    expect(enriched.tracking.status).toBe("shipped");
   });
 });

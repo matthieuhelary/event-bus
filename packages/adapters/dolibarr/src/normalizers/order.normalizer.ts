@@ -1,175 +1,182 @@
 import type { NormalizedOrder } from "@platform/schema";
-import { SHOP_MAP, CARRIER_MAP, WAREHOUSE_MAP } from "../config";
+import { SHOP_MAP, CARRIER_MAP } from "../config";
 
-function getShop(entityId: string) {
-  return SHOP_MAP[entityId] ?? { id: "shop_default", name: "Default Shop", warehouse: "WH_DEFAULT" };
+const STATUS_MAP: Record<string, string> = {
+  "0": "draft",
+  "1": "validated",
+  "2": "approved",
+  "3": "confirmed",
+  "4": "cancelled",
+  "5": "billed",
+};
+
+const EMPTY_ADDRESS = {
+  company: "", firstName: "", lastName: "",
+  line1: "", line2: null as null,
+  city: "", postalCode: "", department: null as null, countryCode: "",
+  phone: "", email: null as null,
+};
+
+function toIso(ts: unknown): string {
+  const n = Number(ts);
+  if (!n) return "";
+  return new Date(n * 1000).toISOString();
 }
 
-function getCarrier(carrierId: string) {
-  return CARRIER_MAP[carrierId] ?? { code: "STANDARD", name: "Standard Delivery", trackingUrl: "" };
-}
-
-function getWarehouse(warehouseId: string) {
-  return WAREHOUSE_MAP[warehouseId] ?? { code: "WH_DEFAULT", name: "Default Warehouse", address: "Default Address" };
+function nullIfEmpty(s: string): string | null {
+  return s || null;
 }
 
 function buildItem(line: Record<string, unknown>) {
-  const carrier  = getCarrier(String(line.fk_expedition_methode ?? "1"));
-  const warehouse = getWarehouse(String(line.fk_warehouse ?? "1"));
+  const opts        = (line.array_options ?? {}) as Record<string, unknown>;
+  const subprice    = parseFloat(String(line.subprice ?? 0)) || 0;
+  const vatRate     = parseFloat(String(line.tva_tx   ?? 0)) || 0;
+  const prodId      = String(opts.options_prod_id_presta ?? "");
+  const centralPrice = parseFloat(String(opts.options_price_centrale ?? 0)) || 0;
 
   return {
-    externalId:  String(line.fk_product ?? line.id ?? ""),
-    name:        String(line.product_label ?? line.label ?? line.description ?? ""),
-    description: String(line.desc ?? line.description ?? ""),
-    quantity:    parseInt(String(line.qty)) || 1,
-    price:       parseFloat(String(line.subprice)) || parseFloat(String(line.price)) || 0,
-    totalPrice:  parseFloat(String(line.total_ht)) || 0,
-    sku:         String(line.product_ref ?? ""),
-    barcode:     String(line.barcode ?? ""),
-    category:    String(line.category ?? ""),
-    product: {
-      weight: parseFloat(String(line.weight ?? 0)),
-      dimensions: {
-        length: parseFloat(String(line.length ?? 0)),
-        width:  parseFloat(String(line.width  ?? 0)),
-        height: parseFloat(String(line.height ?? 0)),
-      },
-      stock:        parseInt(String(line.stock_reel ?? 0)) || 0,
-      batch:        String(line.batch ?? ""),
-      serialNumber: String(line.serial ?? ""),
+    externalId: String(line.fk_product ?? ""),
+    lineId:     String(line.rowid ?? line.id ?? ""),
+    sku:        String(line.product_ref ?? ""),
+    barcode:    line.product_barcode != null ? String(line.product_barcode) || null : null,
+    name:       String(line.product_label ?? line.label ?? ""),
+    quantity:   parseInt(String(line.qty)) || 1,
+    unitPrice: {
+      exclVat: subprice,
+      inclVat: Math.round(subprice * (1 + vatRate / 100) * 100) / 100,
+      vatRate,
     },
-    shipment: {
-      method: carrier.code,
-      carrier: {
-        id:          String(line.fk_expedition_methode ?? "1"),
-        name:        carrier.name,
-        code:        carrier.code,
-        trackingUrl: carrier.trackingUrl,
-      },
-      warehouse: {
-        id:      String(line.fk_warehouse ?? "1"),
-        code:    warehouse.code,
-        name:    warehouse.name,
-        address: warehouse.address,
-      },
-      weight: parseFloat(String(line.weight ?? 0)),
-      dimensions: {
-        length: parseFloat(String(line.length ?? 0)),
-        width:  parseFloat(String(line.width  ?? 0)),
-        height: parseFloat(String(line.height ?? 0)),
-      },
-      fragile: String(line.desc ?? "").toLowerCase().includes("fragile"),
-      status:  "pending",
+    totalPrice: {
+      exclVat: parseFloat(String(line.total_ht  ?? 0)) || 0,
+      inclVat: parseFloat(String(line.total_ttc ?? 0)) || 0,
     },
-    taxes: [{
-      rate:   parseFloat(String(line.tva_tx))    || 0,
-      amount: parseFloat(String(line.total_tva)) || 0,
-      type:   "VAT",
-    }],
-    customFields: {
-      dolibarrLineId:  line.id,
-      specialPrice:    line.special_code || false,
-      discountPercent: parseFloat(String(line.remise_percent ?? 0)) || 0,
-    },
+    ecotax:  parseFloat(String(opts.options_eco_contribution ?? 0)) || 0,
+    weight:  parseFloat(String(line.weight ?? 0)) || 0,
+    volume:  line.volume != null ? parseFloat(String(line.volume)) || null : null,
+    marketplace: prodId ? { productId: prodId, centralPrice } : null,
   };
 }
 
 export function normalizeOrder(raw: Record<string, unknown>, entityId: string): NormalizedOrder {
-  const shop       = getShop(entityId ?? String((raw.entity as number | undefined) ?? "1"));
+  const shop       = SHOP_MAP[entityId] ?? "unknown";
   const thirdparty = (raw.thirdparty ?? {}) as Record<string, unknown>;
+  const allLines   = ((raw.lines ?? []) as Record<string, unknown>[]);
 
-  const customer = {
-    externalId:   String(raw.socid ?? thirdparty.id ?? ""),
-    email:        String(thirdparty.email        ?? ""),
-    firstName:    String(thirdparty.firstname    ?? ""),
-    lastName:     String(thirdparty.lastname     ?? thirdparty.name ?? ""),
-    phone:        String(thirdparty.phone        ?? ""),
-    mobile:       String(thirdparty.phone_mobile ?? ""),
-    company:      String(thirdparty.name         ?? ""),
-    vatNumber:    String(thirdparty.tva_intra    ?? ""),
-    customerCode: String(thirdparty.code_client  ?? ""),
-    website:      String(thirdparty.url          ?? ""),
-    siret:        String(thirdparty.siret        ?? ""),
-    ape:          String(thirdparty.ape          ?? ""),
-  };
-
-  const billingAddress = {
-    firstName:  customer.firstName,
-    lastName:   customer.lastName,
-    company:    customer.company,
-    address1:   String(thirdparty.address  ?? ""),
-    address2:   String(thirdparty.address2 ?? ""),
-    city:       String(thirdparty.town     ?? ""),
-    state:      String(thirdparty.state    ?? ""),
-    postalCode: String(thirdparty.zip      ?? ""),
-    country:    String(thirdparty.country_code ?? thirdparty.country ?? ""),
-    phone:      customer.phone,
-    email:      customer.email,
-  };
-
-  const physicalLines = ((raw.lines ?? []) as Record<string, unknown>[]).filter(
-    (line) =>
-      line.product_type === "0" || line.product_type === 0 ||
-      line.fk_product_type === "0" || line.fk_product_type === 0,
+  const physicalLines = allLines.filter(
+    (l) =>
+      (l.product_type === "0" || l.product_type === 0) &&
+      l.fk_product !== null && l.fk_product !== undefined &&
+      l.fk_product !== "0" && l.fk_product !== 0,
   );
-  const items = physicalLines.map(buildItem);
 
-  const subtotal       = parseFloat(String(raw.total_ht))         || items.reduce((s, i) => s + i.totalPrice, 0);
-  const taxAmount      = parseFloat(String(raw.total_tva))        || 0;
-  const shippingCost   = parseFloat(String(raw.total_port))       || 0;
-  const discountAmount = parseFloat(String(raw.remise_absolue))   || parseFloat(String(raw.remise)) || 0;
-  const total          = parseFloat(String(raw.total_ttc))        || (subtotal + taxAmount + shippingCost - discountAmount);
+  const serviceLine  = allLines.find((l) => l.product_type === "1" || l.product_type === 1);
+  const shipExclVat  = parseFloat(String(serviceLine?.total_ht  ?? 0)) || 0;
+  const shipInclVat  = parseFloat(String(serviceLine?.total_ttc ?? 0)) || 0;
+
+  const discountTotal = allLines
+    .filter((l) => l.fk_product === null || l.fk_product === undefined)
+    .reduce((s, l) => s + Math.abs(parseFloat(String(l.total_ht ?? 0))), 0);
+
+  const links         = (raw.linkedObjectsIds ?? {}) as Record<string, Record<string, unknown>>;
+  const shippingLinks = links.shipping ?? {};
+  const factureLinks  = links.facture  ?? {};
+  const propalLinks   = links.propal   ?? {};
+
+  const expeditionId = Number(Object.values(shippingLinks)[0]) || 0;
+
+  const billingAddress = Object.keys(thirdparty).length > 0 ? {
+    company:    String(thirdparty.name           ?? ""),
+    firstName:  String(thirdparty.firstname      ?? ""),
+    lastName:   String(thirdparty.lastname       ?? ""),
+    line1:      String(thirdparty.address        ?? ""),
+    line2:      nullIfEmpty(String(thirdparty.address2  ?? "")),
+    city:       String(thirdparty.town           ?? ""),
+    postalCode: String(thirdparty.zip            ?? ""),
+    department: nullIfEmpty(String(thirdparty.dept ?? "")),
+    countryCode: String(thirdparty.country_code  ?? ""),
+    phone:      String(thirdparty.phone          ?? ""),
+    email:      nullIfEmpty(String(thirdparty.email ?? "")),
+  } : { ...EMPTY_ADDRESS };
 
   return {
-    externalId: String(raw.ref ?? raw.id ?? ""),
-    shop: { id: shop.id, name: shop.name, warehouse: shop.warehouse },
+    externalId:     String(raw.ref ?? raw.id ?? ""),
+    marketplaceRef: nullIfEmpty(String(raw.ref_ext ?? "")),
+    status:         STATUS_MAP[String(raw.statut)] ?? String(raw.statut ?? ""),
+    orderDate:      toIso(raw.date_commande ?? raw.datec),
+    shop,
     salesperson: {
       externalId: String(raw.user_author_id ?? ""),
       firstName:  null,
       lastName:   null,
       email:      null,
     },
-    customer,
+    customer: {
+      externalId:    String(raw.socid ?? thirdparty.id ?? ""),
+      company:       String(thirdparty.name        ?? ""),
+      firstName:     String(thirdparty.firstname   ?? ""),
+      lastName:      String(thirdparty.lastname    ?? ""),
+      email:         nullIfEmpty(String(thirdparty.email ?? "")),
+      phone:         String(thirdparty.phone       ?? ""),
+      vatNumber:     String(thirdparty.tva_intra   ?? ""),
+      companyNumber: String(thirdparty.siret       ?? ""),
+      customerCode:  String(thirdparty.code_client ?? ""),
+    },
     billingAddress,
-    shippingAddress: { ...billingAddress },
-    items,
     financial: {
-      subtotal,
-      taxAmount,
-      shippingCost,
-      discountAmount,
-      total,
-      currency:      String(raw.multicurrency_code ?? "EUR"),
-      paymentMethod: String(raw.mode_reglement_label ?? raw.mode_reglement ?? ""),
-      paymentTerms:  String(raw.cond_reglement_label ?? raw.cond_reglement ?? ""),
-      paymentStatus: raw.paye ? "paid" : "pending",
-    },
-    dates: {
-      orderDate:    String(raw.date_commande ?? raw.date ?? raw.datec ?? ""),
-      deliveryDate: raw.date_livraison ? String(raw.date_livraison) : null,
-      createdAt:    String(raw.datec ?? ""),
-      updatedAt:    String(raw.tms ?? raw.date_modification ?? ""),
-      validatedAt:  raw.date_valid ? String(raw.date_valid) : null,
-    },
-    status:   String(raw.statut_label ?? raw.statutlabel ?? "pending"),
-    tracking: {
-      number: String(raw.tracking_number ?? ""),
-      url:    String(raw.tracking_url    ?? ""),
-      status: String(raw.tracking_status ?? ""),
+      currency: String(raw.multicurrency_code ?? "EUR"),
+      subtotal: {
+        exclVat: parseFloat(String(raw.total_ht  ?? 0)) || 0,
+        inclVat: parseFloat(String(raw.total_ttc ?? 0)) || 0,
+      },
+      shipping: { exclVat: shipExclVat, inclVat: shipInclVat },
+      ecotax:   0,
+      discount: discountTotal,
+      tax:      parseFloat(String(raw.total_tva ?? 0)) || 0,
+      total: {
+        exclVat: parseFloat(String(raw.total_ht  ?? 0)) || 0,
+        inclVat: parseFloat(String(raw.total_ttc ?? 0)) || 0,
+      },
+      payment: {
+        terms:  nullIfEmpty(String(raw.cond_reglement ?? "")),
+        method: nullIfEmpty(String(raw.mode_reglement_code ?? "")),
+        status: (raw.billed === "1" || raw.billed === 1) ? "paid" : "pending",
+      },
     },
     notes: {
-      public:   String(raw.note_public    ?? ""),
-      private:  String(raw.note_private   ?? raw.note ?? ""),
-      delivery: String(raw.note_livraison ?? ""),
+      public:   nullIfEmpty(String(raw.note_public    ?? "")),
+      private:  nullIfEmpty(String(raw.note_private   ?? "")),
+      delivery: nullIfEmpty(String(raw.note_livraison ?? "")),
     },
+    shipments: expeditionId ? [{
+      externalId: "",
+      erpId:      expeditionId,
+      status:     "pending",
+      carrier:    { id: "", name: "", code: "", ediClass: null },
+      warehouse:  { erpId: "", externalId: null, name: null },
+      deliveryMethod: {
+        mode: "home_delivery", label: null, timeWindow: null,
+        price: { exclVat: shipExclVat, inclVat: shipInclVat },
+        estimatedWindow: { minDays: null, maxDays: null },
+      },
+      tracking:  { number: null, url: null, status: null },
+      packaging: { pallets: null, packages: null, weightKg: null },
+      dates: {
+        requestedAt: null, preparedAt: null, dispatchedAt: null,
+        customerWishedDate: null, deliveryPromise: { min: null, max: null },
+      },
+      shippingAddress: { ...EMPTY_ADDRESS },
+      items: physicalLines.map(buildItem),
+    }] : [],
+    invoices: Object.values(factureLinks).map((id) => ({ erpId: Number(id), ref: "" })),
+    quotes:   Object.values(propalLinks).map((id)  => ({ erpId: Number(id), ref: "" })),
     metadata: {
-      dolibarrOrderId: Number(raw.id),
-      entity:          Number(raw.entity ?? 1),
-      source:          "dolibarr",
-      originalStatus:  raw.statut,
-      version:         "2.0",
-      processedAt:     new Date().toISOString(),
-      totalItems:      items.length,
+      erpOrderId:    Number(raw.id),
+      erpShipmentId: expeditionId || null,
+      erpQuoteId:    Number(Object.values(propalLinks)[0]) || null,
+      entity:        Number(raw.entity ?? 1),
+      source:        "dolibarr",
+      version:       "3.0",
+      processedAt:   new Date().toISOString(),
     },
   };
 }
@@ -193,32 +200,81 @@ export function enrichWithExpedition(
   order: NormalizedOrder,
   expedition: Record<string, unknown>,
 ): NormalizedOrder {
-  const addr    = (expedition.adresse ?? {}) as Record<string, unknown>;
-  const carrier = CARRIER_MAP[String(expedition.fk_shipping_method ?? "1")] ??
-                  { code: "STANDARD", name: "Standard Delivery", trackingUrl: "" };
+  const addr      = (expedition.adresse ?? {}) as Record<string, unknown>;
+  const carrierId = String(expedition.fk_shipping_method ?? "");
+  const carrier   = CARRIER_MAP[carrierId] ?? {
+    code: "", name: String(expedition.transporteur ?? ""),
+    trackingUrl: "", deliveryMode: "home_delivery", ediClass: null,
+  };
+
+  const colisage  = (expedition.colisage ?? {}) as Record<string, unknown>;
+  const expStatut = Number(expedition.expe_statut);
+  const expStatus = expStatut === 2 ? "dispatched" : expStatut === 1 ? "validated" : "pending";
+
+  const shippingAddress = {
+    company:    String(addr.lastname   ?? ""),
+    firstName:  String(addr.firstname  ?? ""),
+    lastName:   "",
+    line1:      String(addr.address    ?? ""),
+    line2:      null as null,
+    city:       String(addr.town       ?? ""),
+    postalCode: String(addr.zip        ?? ""),
+    department: nullIfEmpty(String(addr.dept ?? "")),
+    countryCode: String(addr.pays_code ?? ""),
+    phone:      String(addr.phone      ?? ""),
+    email:      nullIfEmpty(String(addr.email ?? "")),
+  };
+
+  const updatedShipment = {
+    externalId: String(expedition.ref ?? ""),
+    erpId:      Number(expedition.id),
+    status:     expStatus,
+    carrier: {
+      id:       carrierId,
+      name:     carrier.name,
+      code:     carrier.code,
+      ediClass: carrier.ediClass ?? nullIfEmpty(String(expedition.edi_class ?? "")),
+    },
+    warehouse: {
+      erpId:      String(expedition.fk_entrepot_prepa ?? ""),
+      externalId: null as null,
+      name:       null as null,
+    },
+    deliveryMethod: {
+      mode:       carrier.deliveryMode,
+      label:      null as null,
+      timeWindow: null as null,
+      price:      order.shipments[0]?.deliveryMethod.price ?? { exclVat: 0, inclVat: 0 },
+      estimatedWindow: { minDays: null as null, maxDays: null as null },
+    },
+    tracking: {
+      number: nullIfEmpty(String(expedition.tracking_number ?? "")),
+      url:    nullIfEmpty(carrier.trackingUrl),
+      status: null as null,
+    },
+    packaging: {
+      pallets:  Number(colisage.palette)  || null,
+      packages: nullIfEmpty(String(colisage.colis ?? "")) ? Number(colisage.colis) : null,
+      weightKg: Number(colisage.poids)    || null,
+    },
+    dates: {
+      requestedAt:        nullIfEmpty(toIso(expedition.date_demande_prepa)),
+      preparedAt:         nullIfEmpty(toIso(expedition.date_prepa_done)),
+      dispatchedAt:       nullIfEmpty(toIso(expedition.date_expedition)),
+      customerWishedDate: nullIfEmpty(toIso(expedition.date_livraison_cmd)),
+      deliveryPromise:    { min: null as null, max: null as null },
+    },
+    shippingAddress,
+    items: order.shipments[0]?.items ?? [],
+  };
 
   return {
     ...order,
-    shippingAddress: {
-      ...order.shippingAddress,
-      firstName:  String(addr.firstname  ?? order.shippingAddress.firstName),
-      lastName:   String(addr.lastname   ?? order.shippingAddress.lastName),
-      address1:   String(addr.address    ?? order.shippingAddress.address1),
-      city:       String(addr.town       ?? order.shippingAddress.city),
-      postalCode: String(addr.zip        ?? order.shippingAddress.postalCode),
-      country:    String(addr.pays_code  ?? order.shippingAddress.country),
-      phone:      String(addr.phone      ?? order.shippingAddress.phone),
-      email:      String(addr.email      ?? order.shippingAddress.email),
-    },
-    tracking: {
-      number: String(expedition.tracking_number ?? order.tracking.number),
-      url:    carrier.trackingUrl               || order.tracking.url,
-      status: String(expedition.expe_statut     ?? order.tracking.status),
-    },
+    billingAddress: order.billingAddress.line1 ? order.billingAddress : shippingAddress,
+    shipments: [updatedShipment],
     metadata: {
       ...order.metadata,
-      expeditionId:  expedition.id,
-      expeditionRef: expedition.ref,
+      erpShipmentId: Number(expedition.id) || order.metadata.erpShipmentId,
     },
   };
 }
