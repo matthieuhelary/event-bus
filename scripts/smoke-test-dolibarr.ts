@@ -1,6 +1,6 @@
-import { DolibarrClient } from "@platform/adapters-dolibarr";
-import { normalizeOrder } from "@platform/adapters-dolibarr";
+import { DolibarrClient, normalizeOrder, enrichWithExpedition } from "@platform/adapters-dolibarr";
 import { NormalizedOrderSchema } from "@platform/schema";
+import type { NormalizedOrder } from "@platform/schema";
 
 const BASE_URL  = process.env.DOLIBARR_PROD_BASE_URL!;
 const API_KEY   = process.env.DOLIBARR_API_KEY!;
@@ -46,10 +46,10 @@ async function testLoginAuth() {
   console.log(`Logging in as ${USERNAME}...`);
   const raw = await client.getOrder(ORDER_ID, ENTITY_ID);
   console.log(`✅ Got order ref: ${raw.ref}, status: ${(raw as any).statut_label ?? (raw as any).statut}`);
-  return raw;
+  return { client, raw };
 }
 
-function testNormalization(raw: Record<string, unknown>) {
+function testNormalization(raw: Record<string, unknown>): NormalizedOrder {
   console.log("\n=== Test 3: Normalization ===");
   const order = normalizeOrder(raw, ENTITY_ID);
   const result = NormalizedOrderSchema.safeParse(order);
@@ -66,9 +66,46 @@ function testNormalization(raw: Record<string, unknown>) {
   console.log(`   items:      ${order.items.length} physical line(s)`);
   console.log(`   total:      ${order.financial.total} ${order.financial.currency}`);
   console.log(`   status:     ${order.status}`);
-  if (order.metadata.expeditionId) {
-    console.log(`   expedition: ${order.metadata.expeditionRef}`);
+  return order;
+}
+
+async function testExpeditionEnrichment(
+  client: DolibarrClient,
+  order: NormalizedOrder,
+  raw: Record<string, unknown>,
+) {
+  const shipping = (raw.linkedObjectsIds as Record<string, unknown> | undefined)?.shipping;
+  if (!shipping) {
+    console.log("\n=== Test 4: Expedition enrichment — skipped (no linkedObjectsIds.shipping) ===");
+    return;
   }
+
+  const ids = Object.values(shipping as Record<string, unknown>).map(Number).filter(Boolean);
+  if (ids.length === 0) {
+    console.log("\n=== Test 4: Expedition enrichment — skipped (empty shipping IDs) ===");
+    return;
+  }
+
+  const expeditionId = ids[0];
+  console.log(`\n=== Test 4: Expedition enrichment (id ${expeditionId}) ===`);
+
+  const expedition = await client.getExpedition(expeditionId, ENTITY_ID);
+  console.log(`   Got expedition ref: ${expedition.ref ?? expeditionId}`);
+
+  const enriched = enrichWithExpedition(order, expedition);
+  const result   = NormalizedOrderSchema.safeParse(enriched);
+
+  if (!result.success) {
+    console.error("❌ Enriched order schema validation failed:");
+    console.error(JSON.stringify(result.error.issues, null, 2));
+    throw new Error("enrichWithExpedition produced invalid NormalizedOrder");
+  }
+
+  console.log(`✅ Enriched successfully`);
+  console.log(`   expeditionId:  ${enriched.metadata.expeditionId}`);
+  console.log(`   expeditionRef: ${enriched.metadata.expeditionRef}`);
+  console.log(`   tracking:      ${enriched.tracking.number || "(none)"}`);
+  console.log(`   ship-to:       ${enriched.shippingAddress.city}, ${enriched.shippingAddress.country}`);
 }
 
 async function main() {
@@ -82,8 +119,9 @@ async function main() {
       console.warn(`\n⚠️  Test 1 skipped (raw API key may be expired or missing): ${(err as Error).message}`);
     }
 
-    const raw = await testLoginAuth();
-    testNormalization(raw);
+    const { client, raw } = await testLoginAuth();
+    const order = testNormalization(raw);
+    await testExpeditionEnrichment(client, order, raw);
     console.log("\n✅ All tests passed");
   } catch (err) {
     console.error("\n❌ Smoke test failed:", err);

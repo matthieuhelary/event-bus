@@ -56,10 +56,10 @@ export class DolibarrClient {
     return this.get(`/orders/${id}`, entityId) as Promise<Record<string, unknown>>;
   }
 
-  async getExpedition(expeditionId: number): Promise<Record<string, unknown>> {
+  async getExpedition(expeditionId: number, entityId: string): Promise<Record<string, unknown>> {
     return this.get(
       `/trackingcolis/process_expe/${expeditionId}?withLines=0&withOrder=1`,
-      "1",
+      entityId,
     ) as Promise<Record<string, unknown>>;
   }
 }

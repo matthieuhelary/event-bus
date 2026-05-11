@@ -34,7 +34,7 @@ export const dolibarrOrderSync = schemaTask({
 
     if (expeditionId) {
       logger.log("Fetching expedition", { expeditionId });
-      const expedition = await dolibarrClient.getExpedition(expeditionId);
+      const expedition = await dolibarrClient.getExpedition(expeditionId, entityStr);
       order = enrichWithExpedition(order, expedition);
       logger.log("Expedition merged", { ref: expedition.ref });
     }
