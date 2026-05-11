@@ -1,5 +1,5 @@
 import type { NormalizedOrder } from "@platform/schema";
-import type { PipelineConfig } from "../pipeline-config";
+import type { PipelineConfig } from "@platform/config";
 
 // ---------------------------------------------------------------------------
 // Lookup helpers — all throw on miss, never return null/unknown

@@ -8,6 +8,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@platform/config": "workspace:*",
     "@platform/schema": "workspace:*",
     "zod": "^3.22.0"
   }
