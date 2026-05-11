@@ -271,14 +271,23 @@
     }
   ],
 
+  // ── Invoices ────────────────────────────────────────────────────────────
+  // Cross-references only — full data lives in a future NormalizedInvoice schema.
+  // Array because one order can have multiple invoices (partial billing, credit notes).
+  // [DERIVED] from linkedObjectsIds.facture — keys are internal link IDs, values are invoice IDs.
+  "invoices": [
+    {
+      "dolibarrId": 299522,                     // [DERIVED] linkedObjectsIds.facture value
+      "ref": "NEG065246"                        // [DOLIBARR] expedition.facture_ref (available when expedition exists)
+    }
+  ],
+
   // ── Metadata ────────────────────────────────────────────────────────────
   "metadata": {
     "dolibarrOrderId": 325347,                  // [DOLIBARR] id
     "dolibarrExpeditionId": 335069,             // [DERIVED] linkedObjectsIds.shipping
-    "dolibarrInvoiceId": 299522,                // [DERIVED] linkedObjectsIds.facture — link only, not embedded
     "dolibarrPropalId": 480286,                 // [DERIVED] linkedObjectsIds.propal — link only
     "entity": 4,                                // [DOLIBARR] entity
-    "invoiceRef": "NEG065246",                  // [DOLIBARR] expedition.facture_ref
     "source": "dolibarr",
     "version": "3.0",
     "processedAt": "2026-05-11T10:00:00Z"      // [DERIVED] set at normalization time
