@@ -6,6 +6,7 @@ import { paymentTerms }  from "./payment-terms";
 import { deliveryModes } from "./delivery-modes";
 import { vatRates }      from "./vat-rates";
 import { statuses }      from "./statuses";
+import type { StatusesConfig } from "./statuses";
 
 export type { CarrierConfig }      from "./carriers";
 export type { WarehouseConfig }    from "./warehouses";
@@ -24,7 +25,7 @@ export interface PipelineConfig {
   paymentTerms: typeof paymentTerms;
   deliveryModes:typeof deliveryModes;
   vatRates:     typeof vatRates;
-  statuses:     typeof statuses;
+  statuses:     StatusesConfig;
 }
 
 export const pipelineConfig: PipelineConfig = {
