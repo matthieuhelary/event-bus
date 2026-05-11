@@ -1,6 +1,6 @@
 import { logger, schemaTask } from "@trigger.dev/sdk";
 import { z } from "zod";
-import { normalizeOrder, enrichWithExpedition } from "@platform/adapters-dolibarr";
+import { normalizeOrder, enrichWithExpedition, enrichWithSalesperson } from "@platform/adapters-dolibarr";
 import { dolibarrClient } from "../container";
 
 const STAKINI_URL = process.env.STAKINI_URL;
@@ -37,6 +37,14 @@ export const dolibarrOrderSync = schemaTask({
       const expedition = await dolibarrClient.getExpedition(expeditionId, entityStr);
       order = enrichWithExpedition(order, expedition);
       logger.log("Expedition merged", { ref: expedition.ref });
+    }
+
+    const salespersonId = Number(raw.user_author_id) || undefined;
+    if (salespersonId) {
+      logger.log("Fetching salesperson", { salespersonId });
+      const user = await dolibarrClient.getUser(salespersonId);
+      order = enrichWithSalesperson(order, user);
+      logger.log("Salesperson merged", { externalId: order.salesperson.externalId });
     }
 
     logger.log("Posting to Stakini", { externalId: order.externalId });
