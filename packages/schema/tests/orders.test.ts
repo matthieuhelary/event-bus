@@ -30,6 +30,7 @@ const minimalOrder = {
   tracking: { number: "", url: "", status: "" },
   notes: { public: "", private: "", delivery: "" },
   metadata: { dolibarrOrderId: 123, entity: 1, source: "dolibarr", originalStatus: "1", version: "2.0", processedAt: "2026-01-01T00:00:00Z", totalItems: 0 },
+  salesperson: { externalId: "", firstName: null, lastName: null, email: null },
 };
 
 describe("NormalizedOrderSchema — salesperson", () => {
