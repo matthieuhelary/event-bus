@@ -1,6 +1,17 @@
+import { writeFileSync, mkdirSync } from "fs";
+import { join } from "path";
 import { DolibarrClient, normalizeOrder, enrichWithExpedition } from "@platform/adapters-dolibarr";
 import { NormalizedOrderSchema } from "@platform/schema";
 import type { NormalizedOrder } from "@platform/schema";
+
+const SAMPLES_DIR = join(__dirname, "../docs/samples");
+
+function writeSample(filename: string, data: unknown) {
+  mkdirSync(SAMPLES_DIR, { recursive: true });
+  const dest = join(SAMPLES_DIR, filename);
+  writeFileSync(dest, JSON.stringify(data, null, 2));
+  console.log(`   → wrote ${dest}`);
+}
 
 const BASE_URL  = process.env.DOLIBARR_PROD_BASE_URL!;
 const API_KEY   = process.env.DOLIBARR_API_KEY!;
@@ -66,6 +77,7 @@ function testNormalization(raw: Record<string, unknown>): NormalizedOrder {
   console.log(`   items:      ${order.items.length} physical line(s)`);
   console.log(`   total:      ${order.financial.total} ${order.financial.currency}`);
   console.log(`   status:     ${order.status}`);
+  writeSample("normalized-order.json", order);
   return order;
 }
 
@@ -106,6 +118,7 @@ async function testExpeditionEnrichment(
   console.log(`   expeditionRef: ${enriched.metadata.expeditionRef}`);
   console.log(`   tracking:      ${enriched.tracking.number || "(none)"}`);
   console.log(`   ship-to:       ${enriched.shippingAddress.city}, ${enriched.shippingAddress.country}`);
+  writeSample("enriched-order.json", enriched);
 }
 
 async function main() {
