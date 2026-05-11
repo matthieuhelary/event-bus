@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { normalizeOrder, enrichWithExpedition, enrichWithSalesperson } from "../src/normalizers/order.normalizer";
 import { NormalizedOrderSchema } from "@platform/schema";
-import { pipelineConfig } from "../src/pipeline-config";
+import { pipelineConfig } from "@platform/config";
 
 const minimalOrder = {
   id: 325347,
