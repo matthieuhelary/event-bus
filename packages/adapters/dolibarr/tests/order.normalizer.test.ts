@@ -74,7 +74,6 @@ describe("normalizeOrder", () => {
   it("maps top-level order identity fields correctly", () => {
     const order = normalizeOrder(minimalOrder, "4");
     expect(order.externalId).toBe("COM107627");
-    expect(order.marketplaceRef).toBe("SL.CB.260080");
     expect(order.status).toBe("confirmed");
     expect(order.shop).toBe("negostock_com");
   });
@@ -98,7 +97,7 @@ describe("normalizeOrder", () => {
     expect(order.financial.shipping.inclVat).toBe(78);
     expect(order.financial.tax).toBe(201.76);
     expect(order.financial.payment.status).toBe("paid");
-    expect(order.financial.payment.terms).toBe("À la commande");
+    expect(order.financial.payment.terms).toBe("a_la_commande");
     expect(order.financial.payment.method).toBeNull();
   });
 

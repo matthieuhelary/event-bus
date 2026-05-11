@@ -27,6 +27,16 @@ function nullIfEmpty(s: string): string | null {
   return s || null;
 }
 
+function toSnakeCase(s: string): string | null {
+  if (!s) return null;
+  return s
+    .normalize("NFD")
+    .replace(/\p{Mn}/gu, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "_")
+    .replace(/^_+|_+$/g, "");
+}
+
 function buildItem(line: Record<string, unknown>) {
   const opts        = (line.array_options ?? {}) as Record<string, unknown>;
   const subprice    = parseFloat(String(line.subprice ?? 0)) || 0;
@@ -99,9 +109,8 @@ export function normalizeOrder(raw: Record<string, unknown>, entityId: string): 
   } : { ...EMPTY_ADDRESS };
 
   return {
-    externalId:     String(raw.ref ?? raw.id ?? ""),
-    marketplaceRef: nullIfEmpty(String(raw.ref_ext ?? "")),
-    status:         STATUS_MAP[String(raw.statut)] ?? String(raw.statut ?? ""),
+    externalId: String(raw.ref ?? raw.id ?? ""),
+    status:     STATUS_MAP[String(raw.statut)] ?? String(raw.statut ?? ""),
     orderDate:      toIso(raw.date_commande ?? raw.datec),
     shop,
     salesperson: {
@@ -119,7 +128,6 @@ export function normalizeOrder(raw: Record<string, unknown>, entityId: string): 
       phone:         String(thirdparty.phone       ?? ""),
       vatNumber:     String(thirdparty.tva_intra   ?? ""),
       companyNumber: String(thirdparty.siret       ?? ""),
-      customerCode:  String(thirdparty.code_client ?? ""),
     },
     billingAddress,
     financial: {
@@ -137,7 +145,7 @@ export function normalizeOrder(raw: Record<string, unknown>, entityId: string): 
         inclVat: parseFloat(String(raw.total_ttc ?? 0)) || 0,
       },
       payment: {
-        terms:  nullIfEmpty(String(raw.cond_reglement ?? "")),
+        terms:  toSnakeCase(String(raw.cond_reglement ?? "")),
         method: nullIfEmpty(String(raw.mode_reglement_code ?? "")),
         status: (raw.billed === "1" || raw.billed === 1) ? "paid" : "pending",
       },
@@ -161,8 +169,10 @@ export function normalizeOrder(raw: Record<string, unknown>, entityId: string): 
       tracking:  { number: null, url: null, status: null },
       packaging: { pallets: null, packages: null, weightKg: null },
       dates: {
-        requestedAt: null, preparedAt: null, dispatchedAt: null,
-        customerWishedDate: null, deliveryPromise: { min: null, max: null },
+        expectedDispatchDate: { min: null, max: null },
+        actualDispatchDate:   null,
+        expectedDeliveryDate: { min: null, max: null },
+        actualDeliveryDate:   null,
       },
       shippingAddress: { ...EMPTY_ADDRESS },
       items: physicalLines.map(buildItem),
@@ -258,11 +268,10 @@ export function enrichWithExpedition(
       weightKg: Number(colisage.poids)    || null,
     },
     dates: {
-      requestedAt:        nullIfEmpty(toIso(expedition.date_demande_prepa)),
-      preparedAt:         nullIfEmpty(toIso(expedition.date_prepa_done)),
-      dispatchedAt:       nullIfEmpty(toIso(expedition.date_expedition)),
-      customerWishedDate: nullIfEmpty(toIso(expedition.date_livraison_cmd)),
-      deliveryPromise:    { min: null as null, max: null as null },
+      expectedDispatchDate: { min: nullIfEmpty(toIso(expedition.date_demande_prepa)), max: null as null },
+      actualDispatchDate:   nullIfEmpty(toIso(expedition.date_expedition)),
+      expectedDeliveryDate: { min: nullIfEmpty(toIso(expedition.date_livraison_cmd)), max: null as null },
+      actualDeliveryDate:   null as null,
     },
     shippingAddress,
     items: order.shipments[0]?.items ?? [],

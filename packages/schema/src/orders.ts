@@ -16,7 +16,6 @@ const CustomerSchema = z.object({
   phone: z.string(),
   vatNumber: z.string(),
   companyNumber: z.string(),
-  customerCode: z.string(),
 });
 
 const AddressSchema = z.object({
@@ -96,14 +95,10 @@ const ShipmentSchema = z.object({
     weightKg: z.number().nullable(),
   }),
   dates: z.object({
-    requestedAt: z.string().nullable(),
-    preparedAt: z.string().nullable(),
-    dispatchedAt: z.string().nullable(),
-    customerWishedDate: z.string().nullable(),
-    deliveryPromise: z.object({
-      min: z.string().nullable(),
-      max: z.string().nullable(),
-    }),
+    expectedDispatchDate: z.object({ min: z.string().nullable(), max: z.string().nullable() }),
+    actualDispatchDate: z.string().nullable(),
+    expectedDeliveryDate: z.object({ min: z.string().nullable(), max: z.string().nullable() }),
+    actualDeliveryDate: z.string().nullable(),
   }),
   shippingAddress: AddressSchema,
   items: z.array(ShipmentItemSchema),
@@ -111,7 +106,6 @@ const ShipmentSchema = z.object({
 
 export const NormalizedOrderSchema = z.object({
   externalId: z.string(),
-  marketplaceRef: z.string().nullable(),
   status: z.string(),
   orderDate: z.string(),
   shop: z.string(),

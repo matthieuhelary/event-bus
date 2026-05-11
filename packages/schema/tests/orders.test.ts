@@ -3,14 +3,13 @@ import { NormalizedOrderSchema } from "../src/orders";
 
 const minimalOrder = {
   externalId: "COM107627",
-  marketplaceRef: "SL.CB.260080",
   status: "confirmed",
   orderDate: "2026-04-01T12:00:00.000Z",
   shop: "negostock_com",
   salesperson: { externalId: "52", firstName: null, lastName: null, email: null },
   customer: {
     externalId: "371726", company: "SICAE", firstName: "Cindy", lastName: "Bernhard",
-    email: null, phone: "", vatNumber: "", companyNumber: "", customerCode: "",
+    email: null, phone: "", vatNumber: "", companyNumber: "",
   },
   billingAddress: {
     company: "SICAE", firstName: "Cindy", lastName: "Bernhard",
@@ -26,7 +25,7 @@ const minimalOrder = {
     discount: 0,
     tax: 201.76,
     total:   { exclVat: 1008.82, inclVat: 1210.58 },
-    payment: { terms: "À la commande", method: null, status: "paid" },
+    payment: { terms: "a_la_commande", method: null, status: "paid" },
   },
   notes: { public: "* DISPONIBLE EN STOCK", private: null, delivery: null },
   shipments: [
@@ -44,9 +43,10 @@ const minimalOrder = {
       tracking: { number: "NEG065246", url: null, status: null },
       packaging: { pallets: 2, packages: null, weightKg: 234 },
       dates: {
-        requestedAt: "2026-04-01T13:18:42.000Z", preparedAt: "2026-04-02T14:42:20.000Z",
-        dispatchedAt: "2026-04-03T17:04:40.000Z", customerWishedDate: null,
-        deliveryPromise: { min: null, max: null },
+        expectedDispatchDate: { min: "2026-04-01T13:18:42.000Z", max: null },
+        actualDispatchDate: "2026-04-03T17:04:40.000Z",
+        expectedDeliveryDate: { min: null, max: null },
+        actualDeliveryDate: null,
       },
       shippingAddress: {
         company: "SICAE", firstName: "Cindy", lastName: "",
@@ -81,10 +81,6 @@ describe("NormalizedOrderSchema v3", () => {
     const result = NormalizedOrderSchema.safeParse(minimalOrder);
     if (!result.success) console.error(result.error.issues);
     expect(result.success).toBe(true);
-  });
-
-  it("accepts null marketplaceRef", () => {
-    expect(NormalizedOrderSchema.safeParse({ ...minimalOrder, marketplaceRef: null }).success).toBe(true);
   });
 
   it("accepts empty shipments array", () => {

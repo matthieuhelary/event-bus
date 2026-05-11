@@ -1,6 +1,5 @@
 {
   "externalId": "COM107627",
-  "marketplaceRef": "SL.CB.260080",
   "status": "confirmed",
   "orderDate": "2026-05-05T22:00:00.000Z",
   "shop": "negostock_com",
@@ -18,8 +17,7 @@
     "email": null,
     "phone": "",
     "vatNumber": "",
-    "companyNumber": "",
-    "customerCode": ""
+    "companyNumber": ""
   },
   "billingAddress": {
     "company": "",
@@ -52,7 +50,7 @@
       "inclVat": 1210.58
     },
     "payment": {
-      "terms": "À la commande",
+      "terms": "a_la_commande",
       "method": null,
       "status": "paid"
     }
@@ -102,14 +100,16 @@
         "weightKg": null
       },
       "dates": {
-        "requestedAt": null,
-        "preparedAt": null,
-        "dispatchedAt": null,
-        "customerWishedDate": null,
-        "deliveryPromise": {
+        "expectedDispatchDate": {
           "min": null,
           "max": null
-        }
+        },
+        "actualDispatchDate": null,
+        "expectedDeliveryDate": {
+          "min": null,
+          "max": null
+        },
+        "actualDeliveryDate": null
       },
       "shippingAddress": {
         "company": "",
@@ -240,6 +240,6 @@
     "entity": 4,
     "source": "dolibarr",
     "version": "3.0",
-    "processedAt": "2026-05-11T14:02:53.173Z"
+    "processedAt": "2026-05-11T14:44:07.759Z"
   }
 }
