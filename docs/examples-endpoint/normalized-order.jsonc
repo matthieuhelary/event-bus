@@ -1,12 +1,16 @@
 {
   // ════════════════════════════════════════════════════════════════════════
-  // Normalized Order — canonical internal format
-  // Source: Dolibarr order 325347 (COM107627) + expedition 335069 (EXCOM020129)
+  // Normalized Order — canonical internal format (ERP-agnostic)
+  // All keys are ERP-agnostic. The source ERP is identified solely by
+  // metadata.source (e.g. "dolibarr"). ERP internal IDs use generic keys
+  // (erpId, erpOrderId, erpShipmentId, erpQuoteId).
+  //
+  // Example data: Dolibarr order 325347 (COM107627) + expedition 335069 (EXCOM020129)
   // Entity: 4 (Negostock.com)
   //
   // Legend:
   //   [DOLIBARR]  → field mapped directly from Dolibarr API response
-  //   [DERIVED]   → computed or transformed from Dolibarr data
+  //   [DERIVED]   → computed or transformed from source data
   //   [INVENTED]  → not available in current API response; placeholder / aspirational
   // ════════════════════════════════════════════════════════════════════════
 
@@ -97,7 +101,7 @@
   "shipments": [
     {
       "externalId": "EXCOM020129",              // [DOLIBARR] expedition.ref
-      "dolibarrId": 335069,                     // [DOLIBARR] expedition.id
+      "erpId": 335069,                          // [DOLIBARR] expedition.id — ERP internal ID; which ERP is identified by metadata.source
       "status": "dispatched",                    // [DERIVED] expe_statut=2 → dispatched
 
       // ── Carrier ─────────────────────────────────────────────────────────
@@ -277,18 +281,18 @@
   // [DERIVED] from linkedObjectsIds.facture — keys are internal link IDs, values are invoice IDs.
   "invoices": [
     {
-      "dolibarrId": 299522,                     // [DERIVED] linkedObjectsIds.facture value
+      "erpId": 299522,                          // [DERIVED] linkedObjectsIds.facture value — ERP internal ID
       "ref": "NEG065246"                        // [DOLIBARR] expedition.facture_ref (available when expedition exists)
     }
   ],
 
   // ── Metadata ────────────────────────────────────────────────────────────
   "metadata": {
-    "dolibarrOrderId": 325347,                  // [DOLIBARR] id
-    "dolibarrExpeditionId": 335069,             // [DERIVED] linkedObjectsIds.shipping
-    "dolibarrPropalId": 480286,                 // [DERIVED] linkedObjectsIds.propal — link only
+    "erpOrderId": 325347,                       // [DOLIBARR] id — ERP internal order ID
+    "erpShipmentId": 335069,                    // [DERIVED] linkedObjectsIds.shipping — ERP internal shipment ID
+    "erpQuoteId": 480286,                       // [DERIVED] linkedObjectsIds.propal — ERP internal quote ID
     "entity": 4,                                // [DOLIBARR] entity
-    "source": "dolibarr",
+    "source": "dolibarr",                       // ERP name lives here as a value — the only place "dolibarr" appears
     "version": "3.0",
     "processedAt": "2026-05-11T10:00:00Z"      // [DERIVED] set at normalization time
   }
