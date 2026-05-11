@@ -1,14 +1,61 @@
 import type { NormalizedOrder } from "@platform/schema";
-import { SHOP_MAP, CARRIER_MAP, WAREHOUSE_MAP } from "../config";
+import type { PipelineConfig } from "../pipeline-config";
 
-const STATUS_MAP: Record<string, string> = {
-  "0": "draft",
-  "1": "validated",
-  "2": "approved",
-  "3": "confirmed",
-  "4": "cancelled",
-  "5": "billed",
-};
+// ---------------------------------------------------------------------------
+// Lookup helpers — all throw on miss, never return null/unknown
+// ---------------------------------------------------------------------------
+
+function lookupCarrier(config: PipelineConfig, erpId: string) {
+  const entry = Object.entries(config.carriers).find(([, v]) => v.erpId === erpId);
+  if (!entry) throw new Error(`Unknown carrier erpId: "${erpId}"`);
+  const [code, data] = entry;
+  return { code, ...data };
+}
+
+function lookupWarehouse(config: PipelineConfig, erpId: string) {
+  const entry = Object.entries(config.warehouses).find(([, v]) => v.erpId === erpId);
+  if (!entry) throw new Error(`Unknown warehouse erpId: "${erpId}"`);
+  return { name: entry[0] };
+}
+
+function lookupShop(config: PipelineConfig, erpEntityId: number) {
+  const entry = Object.entries(config.shops).find(([, v]) => v.erpEntityId === erpEntityId);
+  if (!entry) throw new Error(`Unknown shop erpEntityId: ${erpEntityId}`);
+  return entry[0];
+}
+
+function lookupPaymentTerms(config: PipelineConfig, rawErpValue: string): string | null {
+  if (!rawErpValue) return null;
+  const snaked = toSnakeCase(rawErpValue);
+  if (!snaked) return null;
+  const entry = Object.entries(config.paymentTerms).find(([, v]) => v.erp === snaked);
+  if (!entry) throw new Error(`Unknown payment term ERP value: "${rawErpValue}" (normalized: "${snaked}")`);
+  return entry[0];
+}
+
+function lookupOrderStatus(config: PipelineConfig, erpStatut: string) {
+  const id = parseInt(erpStatut, 10);
+  const entry = Object.entries(config.statuses.order).find(([, v]) => v.erp?.id === id);
+  if (!entry) throw new Error(`Unknown order statut: "${erpStatut}"`);
+  return entry[0];
+}
+
+function lookupShipmentStatus(config: PipelineConfig, expeStatut: number) {
+  const entry = Object.entries(config.statuses.shipment).find(([, v]) => v.erp?.id === expeStatut);
+  if (!entry) throw new Error(`Unknown shipment expe_statut: ${expeStatut}`);
+  return entry[0];
+}
+
+function lookupPaymentStatus(config: PipelineConfig, billed: unknown) {
+  const id = (billed === "1" || billed === 1) ? 1 : 0;
+  const entry = Object.entries(config.statuses.payment).find(([, v]) => v.erp?.id === id);
+  if (!entry) throw new Error(`Unknown payment billed value: ${billed}`);
+  return entry[0];
+}
+
+// ---------------------------------------------------------------------------
+// Utility helpers
+// ---------------------------------------------------------------------------
 
 const EMPTY_ADDRESS = {
   company: "", firstName: "", lastName: "",
@@ -27,6 +74,21 @@ function nullIfEmpty(s: string): string | null {
   return s || null;
 }
 
+const COUNTRY_DIAL: Record<string, string> = {
+  FR: "33", BE: "32", CH: "41", LU: "352", DE: "49",
+  GB: "44", ES: "34", IT: "39", NL: "31", PT: "351",
+};
+
+function toE164(raw: unknown, countryCode = "FR"): string {
+  const s = String(raw ?? "").replace(/[\s.\-()]/g, "");
+  if (!s) return "";
+  if (/^\+/.test(s)) return s;                       // already international
+  const dial = COUNTRY_DIAL[countryCode.toUpperCase()] ?? "33";
+  if (s.startsWith("00")) return `+${s.slice(2)}`;   // 0033... → +33...
+  if (s.startsWith("0"))  return `+${dial}${s.slice(1)}`;
+  return `+${dial}${s}`;
+}
+
 function toSnakeCase(s: string): string | null {
   if (!s) return null;
   return s
@@ -35,6 +97,28 @@ function toSnakeCase(s: string): string | null {
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "_")
     .replace(/^_+|_+$/g, "");
+}
+
+function buildComponents(line: Record<string, unknown>) {
+  const children  = (line.children ?? []) as Record<string, unknown>[];
+  const parentQty = parseInt(String(line.qty)) || 1;
+
+  const physical = children.filter((c) => c.status === "1" || c.status_buy === "1");
+  if (physical.length === 0) return null;
+
+  return physical.map((c) => {
+    const product  = (c.product ?? {}) as Record<string, unknown>;
+    const childQty = parseInt(String(c.qty)) || 1;
+    return {
+      externalId: String(c.fk_product ?? ""),
+      sku:        String(product.ref ?? c.ref ?? ""),
+      barcode:    c.barcode ? String(c.barcode) : null,
+      name:       String(c.label ?? ""),
+      quantity:   parentQty * childQty,
+      weight:     parseFloat(String(c.weight ?? 0)) || 0,
+      volume:     c.volume != null ? parseFloat(String(c.volume)) || null : null,
+    };
+  });
 }
 
 function buildItem(line: Record<string, unknown>) {
@@ -57,14 +141,23 @@ function buildItem(line: Record<string, unknown>) {
       exclVat: parseFloat(String(line.total_ht  ?? 0)) || 0,
       inclVat: parseFloat(String(line.total_ttc ?? 0)) || 0,
     },
-    ecotax:  parseFloat(String(opts.options_eco_contribution ?? 0)) || 0,
-    weight:  parseFloat(String(line.weight ?? 0)) || 0,
-    volume:  line.volume != null ? parseFloat(String(line.volume)) || null : null,
+    ecotax:     parseFloat(String(opts.options_eco_contribution ?? 0)) || 0,
+    weight:     parseFloat(String(line.weight ?? 0)) || 0,
+    volume:     line.volume != null ? parseFloat(String(line.volume)) || null : null,
+    components: buildComponents(line),
   };
 }
 
-export function normalizeOrder(raw: Record<string, unknown>, entityId: string): NormalizedOrder {
-  const shop       = SHOP_MAP[entityId] ?? "unknown";
+// ---------------------------------------------------------------------------
+// Public API
+// ---------------------------------------------------------------------------
+
+export function normalizeOrder(
+  raw: Record<string, unknown>,
+  entityId: string,
+  config: PipelineConfig,
+): NormalizedOrder {
+  const shop       = lookupShop(config, parseInt(entityId, 10));
   const thirdparty = (raw.thirdparty ?? {}) as Record<string, unknown>;
   const allLines   = ((raw.lines ?? []) as Record<string, unknown>[]);
 
@@ -100,20 +193,19 @@ export function normalizeOrder(raw: Record<string, unknown>, entityId: string): 
     postalCode:  String(thirdparty.zip           ?? ""),
     department:  nullIfEmpty(String(thirdparty.dept ?? "")),
     countryCode: String(thirdparty.country_code  ?? ""),
-    phone:       String(thirdparty.phone         ?? ""),
+    phone:       toE164(thirdparty.phone, String(thirdparty.country_code ?? "FR")),
     email:       nullIfEmpty(String(thirdparty.email ?? "")),
   } : { ...EMPTY_ADDRESS };
 
   return {
     externalId: String(raw.ref ?? raw.id ?? ""),
-    status:     STATUS_MAP[String(raw.statut)] ?? String(raw.statut ?? ""),
+    status:     lookupOrderStatus(config, String(raw.statut ?? "")),
     orderDate:  toIso(raw.date_commande ?? raw.datec),
     shop,
     salesperson: {
-      externalId: String(raw.user_author_id ?? ""),
-      firstName:  null,
-      lastName:   null,
-      email:      null,
+      firstName: null,
+      lastName:  null,
+      email:     null,
     },
     customer: {
       externalId:    String(raw.socid ?? thirdparty.id ?? ""),
@@ -121,7 +213,7 @@ export function normalizeOrder(raw: Record<string, unknown>, entityId: string): 
       firstName:     String(thirdparty.firstname   ?? ""),
       lastName:      String(thirdparty.lastname    ?? ""),
       email:         nullIfEmpty(String(thirdparty.email ?? "")),
-      phone:         String(thirdparty.phone       ?? ""),
+      phone:         toE164(thirdparty.phone, String(thirdparty.country_code ?? "FR")),
       vatNumber:     String(thirdparty.tva_intra   ?? ""),
       companyNumber: String(thirdparty.siret       ?? ""),
     },
@@ -141,9 +233,9 @@ export function normalizeOrder(raw: Record<string, unknown>, entityId: string): 
         inclVat: parseFloat(String(raw.total_ttc ?? 0)) || 0,
       },
       payment: {
-        terms:  toSnakeCase(String(raw.cond_reglement ?? "")),
+        terms:  lookupPaymentTerms(config, String(raw.cond_reglement ?? "")),
         method: nullIfEmpty(String(raw.mode_reglement_code ?? "")),
-        status: (raw.billed === "1" || raw.billed === 1) ? "paid" : "pending",
+        status: lookupPaymentStatus(config, raw.billed),
       },
     },
     notes: {
@@ -155,8 +247,8 @@ export function normalizeOrder(raw: Record<string, unknown>, entityId: string): 
       externalId: "",
       erpId:      expeditionId,
       status:     "pending",
-      carrier:    { name: "", code: "", ediClass: null },
-      warehouse:  { code: "" },
+      carrier:    { name: "", code: "" },
+      warehouse:  { name: "" },
       deliveryMethod: {
         mode: "home_delivery", label: null, timeWindow: null,
         price: { exclVat: shipExclVat, inclVat: shipInclVat },
@@ -192,10 +284,9 @@ export function enrichWithSalesperson(
   return {
     ...order,
     salesperson: {
-      externalId: order.salesperson.externalId,
-      firstName:  String(user.firstname ?? "") || null,
-      lastName:   String(user.lastname  ?? "") || null,
-      email:      String(user.email     ?? "") || null,
+      firstName: String(user.firstname ?? "") || null,
+      lastName:  String(user.lastname  ?? "") || null,
+      email:     String(user.email     ?? "") || null,
     },
   };
 }
@@ -203,18 +294,16 @@ export function enrichWithSalesperson(
 export function enrichWithExpedition(
   order: NormalizedOrder,
   expedition: Record<string, unknown>,
+  config: PipelineConfig,
 ): NormalizedOrder {
   const addr      = (expedition.adresse ?? {}) as Record<string, unknown>;
   const carrierId = String(expedition.fk_shipping_method ?? "");
-  const carrier   = CARRIER_MAP[carrierId] ?? {
-    code: "", name: String(expedition.transporteur ?? ""),
-    trackingUrl: "", deliveryMode: "home_delivery", ediClass: null,
-  };
+  const carrier   = lookupCarrier(config, carrierId);
 
   const warehouseId = String(expedition.fk_entrepot_prepa ?? "");
   const colisage    = (expedition.colisage ?? {}) as Record<string, unknown>;
   const expStatut   = Number(expedition.expe_statut);
-  const expStatus   = expStatut === 2 ? "dispatched" : expStatut === 1 ? "validated" : "pending";
+  const expStatus   = lookupShipmentStatus(config, expStatut);
 
   const shippingAddress = {
     company:     String(addr.lastname   ?? ""),
@@ -226,7 +315,7 @@ export function enrichWithExpedition(
     postalCode:  String(addr.zip        ?? ""),
     department:  nullIfEmpty(String(addr.dept ?? "")),
     countryCode: String(addr.pays_code  ?? ""),
-    phone:       String(addr.phone      ?? ""),
+    phone:       toE164(addr.phone, String(addr.pays_code ?? "FR")),
     email:       nullIfEmpty(String(addr.email ?? "")),
   };
 
@@ -235,13 +324,10 @@ export function enrichWithExpedition(
     erpId:      Number(expedition.id),
     status:     expStatus,
     carrier: {
-      name:     carrier.name,
-      code:     carrier.code,
-      ediClass: carrier.ediClass ?? nullIfEmpty(String(expedition.edi_class ?? "")),
+      name: carrier.name,
+      code: carrier.code,
     },
-    warehouse: {
-      code: WAREHOUSE_MAP[warehouseId] ?? "unknown",
-    },
+    warehouse: lookupWarehouse(config, warehouseId),
     deliveryMethod: {
       mode:       carrier.deliveryMode,
       label:      null as null,
