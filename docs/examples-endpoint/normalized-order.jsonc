@@ -24,7 +24,7 @@
   "shop": {
     "id": "shop_negostock",                     // [DERIVED] SHOP_MAP[entity=4]
     "name": "Negostock.com",
-    "channel": "B2B_DIRECT"                     // [INVENTED] inferred from B2B context
+    "channel": "b2b_direct"                     // [INVENTED] inferred from B2B context
   },
 
   // ── Salesperson ─────────────────────────────────────────────────────────
@@ -36,7 +36,7 @@
   // Ideally completed via GET /thirdparties/{socid}
   "customer": {
     "externalId": "371726",                     // [DOLIBARR] socid
-    "type": "B2B",                              // [INVENTED] inferred from company presence
+    "type": "b2b",                              // [INVENTED] inferred from company presence
     "company": "SICAE DE PRECY ST MARTIN",      // [DOLIBARR] expedition.adresse.lastname (Dolibarr stores company in lastname field)
     "firstName": "Cindy",                       // [DOLIBARR] expedition.adresse.firstname
     "lastName": "Bernhard",                     // [DOLIBARR] expedition.adresse.lastname
@@ -116,8 +116,8 @@
       // Elevated from Dolibarr service line: product_type=1, ref=100250
       // Label: "Livraison simple = au pied du camion entre 08h00 et 18h00"
       "deliveryMethod": {
-        // mode enum: CURBSIDE | HOME_DELIVERY | THRESHOLD | ROOM_OF_CHOICE | RELAY_POINT | POST_ORDER_SCHEDULED
-        "mode": "CURBSIDE",                     // [DERIVED] "au pied du camion/bâtiment" → CURBSIDE
+        // mode enum: curbside | home_delivery | threshold | room_of_choice | relay_point | post_order_scheduled
+        "mode": "curbside",                     // [DERIVED] "au pied du camion/bâtiment" → curbside
         "label": "Livraison simple au pied du bâtiment",
         "timeWindow": "08:00-18:00",            // [DERIVED] parsed from service line label
         "price": {
