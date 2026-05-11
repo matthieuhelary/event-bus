@@ -6,6 +6,13 @@ export const SHOP_MAP: Record<string, string> = {
   "4": "negostock_com",
 };
 
+// WAREHOUSE_MAP: Dolibarr warehouse ID → warehouse enum string
+export const WAREHOUSE_MAP: Record<string, string> = {
+  "1": "wh_main",
+  "2": "wh_secondary",
+  "3": "wh_ecommerce",
+};
+
 export const CARRIER_MAP: Record<string, {
   code: string;
   name: string;
