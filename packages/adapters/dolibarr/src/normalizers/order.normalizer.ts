@@ -233,7 +233,7 @@ export function normalizeOrder(
         inclVat: parseFloat(String(raw.total_ttc ?? 0)) || 0,
       },
       payment: {
-        terms:  lookupPaymentTerms(config, String(raw.cond_reglement ?? "")),
+        terms:  lookupPaymentTerms(config, raw.cond_reglement != null ? String(raw.cond_reglement) : ""),
         method: nullIfEmpty(String(raw.mode_reglement_code ?? "")),
         status: lookupPaymentStatus(config, raw.billed),
       },

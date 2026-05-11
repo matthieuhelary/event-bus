@@ -119,6 +119,11 @@ describe("normalizeOrder", () => {
     expect(order.financial.payment.method).toBeNull();
   });
 
+  it("sets payment.terms to null when cond_reglement is null", () => {
+    const order = normalizeOrder({ ...minimalOrder, cond_reglement: null }, "4", pipelineConfig);
+    expect(order.financial.payment.terms).toBeNull();
+  });
+
   it("excludes ecotax, service, and discount lines from items", () => {
     const order = normalizeOrder(minimalOrder, "4", pipelineConfig);
     expect(order.shipments).toHaveLength(1);
