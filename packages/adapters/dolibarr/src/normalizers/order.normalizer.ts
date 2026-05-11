@@ -123,6 +123,12 @@ export function normalizeOrder(raw: Record<string, unknown>, entityId: string): 
   return {
     externalId: String(raw.ref ?? raw.id ?? ""),
     shop: { id: shop.id, name: shop.name, warehouse: shop.warehouse },
+    salesperson: {
+      externalId: String(raw.user_author_id ?? ""),
+      firstName:  null,
+      lastName:   null,
+      email:      null,
+    },
     customer,
     billingAddress,
     shippingAddress: { ...billingAddress },
@@ -164,6 +170,21 @@ export function normalizeOrder(raw: Record<string, unknown>, entityId: string): 
       version:         "2.0",
       processedAt:     new Date().toISOString(),
       totalItems:      items.length,
+    },
+  };
+}
+
+export function enrichWithSalesperson(
+  order: NormalizedOrder,
+  user: Record<string, unknown>,
+): NormalizedOrder {
+  return {
+    ...order,
+    salesperson: {
+      externalId: order.salesperson.externalId,
+      firstName:  String(user.firstname ?? "") || null,
+      lastName:   String(user.lastname  ?? "") || null,
+      email:      String(user.email     ?? "") || null,
     },
   };
 }

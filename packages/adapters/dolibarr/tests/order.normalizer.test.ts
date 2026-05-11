@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { normalizeOrder, enrichWithExpedition } from "../src/normalizers/order.normalizer";
+import { normalizeOrder, enrichWithExpedition, enrichWithSalesperson } from "../src/normalizers/order.normalizer";
 import { NormalizedOrderSchema } from "@platform/schema";
 
 const minimalDolibarrOrder = {
@@ -62,6 +62,42 @@ describe("normalizeOrder", () => {
     const result = normalizeOrder(orderWithService, "1");
     expect(result.items).toHaveLength(1);
     expect(result.items[0].name).toBe("Product");
+  });
+});
+
+describe("salesperson in normalizeOrder", () => {
+  it("maps user_author_id to salesperson.externalId with null names", () => {
+    const order = normalizeOrder({ ...minimalDolibarrOrder, user_author_id: "52" }, "1");
+    expect(order.salesperson.externalId).toBe("52");
+    expect(order.salesperson.firstName).toBeNull();
+    expect(order.salesperson.lastName).toBeNull();
+    expect(order.salesperson.email).toBeNull();
+  });
+
+  it("defaults salesperson.externalId to empty string when user_author_id is absent", () => {
+    const order = normalizeOrder(minimalDolibarrOrder, "1");
+    expect(order.salesperson.externalId).toBe("");
+  });
+});
+
+describe("enrichWithSalesperson", () => {
+  it("fills firstName, lastName, email from Dolibarr user response", () => {
+    const order = normalizeOrder({ ...minimalDolibarrOrder, user_author_id: "52" }, "1");
+    const user  = { id: "52", firstname: "Isabelle", lastname: "Motte", email: "contact@gosto.com" };
+    const enriched = enrichWithSalesperson(order, user);
+    expect(enriched.salesperson.firstName).toBe("Isabelle");
+    expect(enriched.salesperson.lastName).toBe("Motte");
+    expect(enriched.salesperson.email).toBe("contact@gosto.com");
+    expect(enriched.salesperson.externalId).toBe("52");
+  });
+
+  it("sets fields to null when user response has empty strings", () => {
+    const order = normalizeOrder({ ...minimalDolibarrOrder, user_author_id: "52" }, "1");
+    const user  = { id: "52", firstname: "", lastname: "", email: "" };
+    const enriched = enrichWithSalesperson(order, user);
+    expect(enriched.salesperson.firstName).toBeNull();
+    expect(enriched.salesperson.lastName).toBeNull();
+    expect(enriched.salesperson.email).toBeNull();
   });
 });
 
