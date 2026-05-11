@@ -58,7 +58,8 @@ export const dolibarrOrderSync = schemaTask({
       throw new Error(`Stakini POST failed: ${res.status} ${res.statusText}`);
     }
 
+    const itemCount = order.shipments.reduce((s, sh) => s + sh.items.length, 0);
     logger.log("Order synced", { externalId: order.externalId });
-    return { externalId: order.externalId, items: order.metadata.totalItems };
+    return { externalId: order.externalId, items: itemCount };
   },
 });
