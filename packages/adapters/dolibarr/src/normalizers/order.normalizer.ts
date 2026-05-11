@@ -1,5 +1,5 @@
 import type { NormalizedOrder } from "@platform/schema";
-import { SHOP_MAP, CARRIER_MAP } from "../config";
+import { SHOP_MAP, CARRIER_MAP, WAREHOUSE_MAP } from "../config";
 
 const STATUS_MAP: Record<string, string> = {
   "0": "draft",
@@ -38,15 +38,12 @@ function toSnakeCase(s: string): string | null {
 }
 
 function buildItem(line: Record<string, unknown>) {
-  const opts        = (line.array_options ?? {}) as Record<string, unknown>;
-  const subprice    = parseFloat(String(line.subprice ?? 0)) || 0;
-  const vatRate     = parseFloat(String(line.tva_tx   ?? 0)) || 0;
-  const prodId      = String(opts.options_prod_id_presta ?? "");
-  const centralPrice = parseFloat(String(opts.options_price_centrale ?? 0)) || 0;
+  const opts     = (line.array_options ?? {}) as Record<string, unknown>;
+  const subprice = parseFloat(String(line.subprice ?? 0)) || 0;
+  const vatRate  = parseFloat(String(line.tva_tx   ?? 0)) || 0;
 
   return {
     externalId: String(line.fk_product ?? ""),
-    lineId:     String(line.rowid ?? line.id ?? ""),
     sku:        String(line.product_ref ?? ""),
     barcode:    line.product_barcode != null ? String(line.product_barcode) || null : null,
     name:       String(line.product_label ?? line.label ?? ""),
@@ -63,7 +60,6 @@ function buildItem(line: Record<string, unknown>) {
     ecotax:  parseFloat(String(opts.options_eco_contribution ?? 0)) || 0,
     weight:  parseFloat(String(line.weight ?? 0)) || 0,
     volume:  line.volume != null ? parseFloat(String(line.volume)) || null : null,
-    marketplace: prodId ? { productId: prodId, centralPrice } : null,
   };
 }
 
@@ -79,9 +75,9 @@ export function normalizeOrder(raw: Record<string, unknown>, entityId: string): 
       l.fk_product !== "0" && l.fk_product !== 0,
   );
 
-  const serviceLine  = allLines.find((l) => l.product_type === "1" || l.product_type === 1);
-  const shipExclVat  = parseFloat(String(serviceLine?.total_ht  ?? 0)) || 0;
-  const shipInclVat  = parseFloat(String(serviceLine?.total_ttc ?? 0)) || 0;
+  const serviceLine = allLines.find((l) => l.product_type === "1" || l.product_type === 1);
+  const shipExclVat = parseFloat(String(serviceLine?.total_ht  ?? 0)) || 0;
+  const shipInclVat = parseFloat(String(serviceLine?.total_ttc ?? 0)) || 0;
 
   const discountTotal = allLines
     .filter((l) => l.fk_product === null || l.fk_product === undefined)
@@ -95,23 +91,23 @@ export function normalizeOrder(raw: Record<string, unknown>, entityId: string): 
   const expeditionId = Number(Object.values(shippingLinks)[0]) || 0;
 
   const billingAddress = Object.keys(thirdparty).length > 0 ? {
-    company:    String(thirdparty.name           ?? ""),
-    firstName:  String(thirdparty.firstname      ?? ""),
-    lastName:   String(thirdparty.lastname       ?? ""),
-    line1:      String(thirdparty.address        ?? ""),
-    line2:      nullIfEmpty(String(thirdparty.address2  ?? "")),
-    city:       String(thirdparty.town           ?? ""),
-    postalCode: String(thirdparty.zip            ?? ""),
-    department: nullIfEmpty(String(thirdparty.dept ?? "")),
+    company:     String(thirdparty.name          ?? ""),
+    firstName:   String(thirdparty.firstname     ?? ""),
+    lastName:    String(thirdparty.lastname      ?? ""),
+    line1:       String(thirdparty.address       ?? ""),
+    line2:       nullIfEmpty(String(thirdparty.address2 ?? "")),
+    city:        String(thirdparty.town          ?? ""),
+    postalCode:  String(thirdparty.zip           ?? ""),
+    department:  nullIfEmpty(String(thirdparty.dept ?? "")),
     countryCode: String(thirdparty.country_code  ?? ""),
-    phone:      String(thirdparty.phone          ?? ""),
-    email:      nullIfEmpty(String(thirdparty.email ?? "")),
+    phone:       String(thirdparty.phone         ?? ""),
+    email:       nullIfEmpty(String(thirdparty.email ?? "")),
   } : { ...EMPTY_ADDRESS };
 
   return {
     externalId: String(raw.ref ?? raw.id ?? ""),
     status:     STATUS_MAP[String(raw.statut)] ?? String(raw.statut ?? ""),
-    orderDate:      toIso(raw.date_commande ?? raw.datec),
+    orderDate:  toIso(raw.date_commande ?? raw.datec),
     shop,
     salesperson: {
       externalId: String(raw.user_author_id ?? ""),
@@ -159,12 +155,11 @@ export function normalizeOrder(raw: Record<string, unknown>, entityId: string): 
       externalId: "",
       erpId:      expeditionId,
       status:     "pending",
-      carrier:    { id: "", name: "", code: "", ediClass: null },
-      warehouse:  { erpId: "", externalId: null, name: null },
+      carrier:    { name: "", code: "", ediClass: null },
+      warehouse:  { code: "" },
       deliveryMethod: {
         mode: "home_delivery", label: null, timeWindow: null,
         price: { exclVat: shipExclVat, inclVat: shipInclVat },
-        estimatedWindow: { minDays: null, maxDays: null },
       },
       tracking:  { number: null, url: null, status: null },
       packaging: { pallets: null, packages: null, weightKg: null },
@@ -180,13 +175,12 @@ export function normalizeOrder(raw: Record<string, unknown>, entityId: string): 
     invoices: Object.values(factureLinks).map((id) => ({ erpId: Number(id), ref: "" })),
     quotes:   Object.values(propalLinks).map((id)  => ({ erpId: Number(id), ref: "" })),
     metadata: {
-      erpOrderId:    Number(raw.id),
-      erpShipmentId: expeditionId || null,
-      erpQuoteId:    Number(Object.values(propalLinks)[0]) || null,
-      entity:        Number(raw.entity ?? 1),
-      source:        "dolibarr",
-      version:       "3.0",
-      processedAt:   new Date().toISOString(),
+      erpOrderId:     Number(raw.id),
+      erpShipmentIds: expeditionId ? [expeditionId] : [],
+      erpQuoteIds:    Object.values(propalLinks).map(Number).filter(Boolean),
+      source:         "dolibarr",
+      version:        "3.0",
+      processedAt:    new Date().toISOString(),
     },
   };
 }
@@ -217,22 +211,23 @@ export function enrichWithExpedition(
     trackingUrl: "", deliveryMode: "home_delivery", ediClass: null,
   };
 
-  const colisage  = (expedition.colisage ?? {}) as Record<string, unknown>;
-  const expStatut = Number(expedition.expe_statut);
-  const expStatus = expStatut === 2 ? "dispatched" : expStatut === 1 ? "validated" : "pending";
+  const warehouseId = String(expedition.fk_entrepot_prepa ?? "");
+  const colisage    = (expedition.colisage ?? {}) as Record<string, unknown>;
+  const expStatut   = Number(expedition.expe_statut);
+  const expStatus   = expStatut === 2 ? "dispatched" : expStatut === 1 ? "validated" : "pending";
 
   const shippingAddress = {
-    company:    String(addr.lastname   ?? ""),
-    firstName:  String(addr.firstname  ?? ""),
-    lastName:   "",
-    line1:      String(addr.address    ?? ""),
-    line2:      null as null,
-    city:       String(addr.town       ?? ""),
-    postalCode: String(addr.zip        ?? ""),
-    department: nullIfEmpty(String(addr.dept ?? "")),
-    countryCode: String(addr.pays_code ?? ""),
-    phone:      String(addr.phone      ?? ""),
-    email:      nullIfEmpty(String(addr.email ?? "")),
+    company:     String(addr.lastname   ?? ""),
+    firstName:   String(addr.firstname  ?? ""),
+    lastName:    "",
+    line1:       String(addr.address    ?? ""),
+    line2:       null as null,
+    city:        String(addr.town       ?? ""),
+    postalCode:  String(addr.zip        ?? ""),
+    department:  nullIfEmpty(String(addr.dept ?? "")),
+    countryCode: String(addr.pays_code  ?? ""),
+    phone:       String(addr.phone      ?? ""),
+    email:       nullIfEmpty(String(addr.email ?? "")),
   };
 
   const updatedShipment = {
@@ -240,22 +235,18 @@ export function enrichWithExpedition(
     erpId:      Number(expedition.id),
     status:     expStatus,
     carrier: {
-      id:       carrierId,
       name:     carrier.name,
       code:     carrier.code,
       ediClass: carrier.ediClass ?? nullIfEmpty(String(expedition.edi_class ?? "")),
     },
     warehouse: {
-      erpId:      String(expedition.fk_entrepot_prepa ?? ""),
-      externalId: null as null,
-      name:       null as null,
+      code: WAREHOUSE_MAP[warehouseId] ?? "unknown",
     },
     deliveryMethod: {
       mode:       carrier.deliveryMode,
       label:      null as null,
       timeWindow: null as null,
       price:      order.shipments[0]?.deliveryMethod.price ?? { exclVat: 0, inclVat: 0 },
-      estimatedWindow: { minDays: null as null, maxDays: null as null },
     },
     tracking: {
       number: nullIfEmpty(String(expedition.tracking_number ?? "")),
@@ -263,9 +254,9 @@ export function enrichWithExpedition(
       status: null as null,
     },
     packaging: {
-      pallets:  Number(colisage.palette)  || null,
+      pallets:  Number(colisage.palette) || null,
       packages: nullIfEmpty(String(colisage.colis ?? "")) ? Number(colisage.colis) : null,
-      weightKg: Number(colisage.poids)    || null,
+      weightKg: Number(colisage.poids)   || null,
     },
     dates: {
       expectedDispatchDate: { min: nullIfEmpty(toIso(expedition.date_demande_prepa)), max: null as null },
@@ -283,7 +274,7 @@ export function enrichWithExpedition(
     shipments: [updatedShipment],
     metadata: {
       ...order.metadata,
-      erpShipmentId: Number(expedition.id) || order.metadata.erpShipmentId,
+      erpShipmentIds: [Number(expedition.id)],
     },
   };
 }

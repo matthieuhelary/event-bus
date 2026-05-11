@@ -22,7 +22,6 @@ const minimalOrder = {
   note_private: "",
   thirdparty: null,
   lines: [
-    // Physical product
     {
       id: "1768368", rowid: "1768368", product_type: "0", fk_product: "13989",
       product_ref: "103660", product_barcode: null, product_label: "Vestiaire 2 cases",
@@ -31,7 +30,7 @@ const minimalOrder = {
       weight: "37.5", volume: null,
       array_options: { options_eco_contribution: "4.88", options_prod_id_presta: "145", options_price_centrale: "69.81000000" },
     },
-    // Ecotax line — must be excluded from items
+    // Ecotax line (fk_product=0) — excluded from items
     {
       id: "1768369", rowid: "1768369", product_type: "0", fk_product: "0",
       product_ref: null, product_label: null,
@@ -39,15 +38,15 @@ const minimalOrder = {
       total_ht: "26.82", total_ttc: "32.18",
       weight: "0", volume: null, array_options: {},
     },
-    // Service / shipping line — must be excluded from items, price used for financial.shipping
+    // Service/shipping line — excluded from items
     {
       id: "1768374", rowid: "1768374", product_type: "1", fk_product: "2690",
-      product_ref: "100250", product_label: "Livraison simple au pied du batiment",
+      product_ref: "100250", product_label: "Livraison",
       qty: "1", subprice: "65.00", tva_tx: "20.000",
       total_ht: "65.00", total_ttc: "78.00",
       weight: "0", volume: null, array_options: {},
     },
-    // Discount line — must be excluded from items
+    // Discount line (fk_product=null) — excluded from items
     {
       id: "1768375", rowid: "1768375", product_type: "0", fk_product: null,
       product_ref: null, product_label: null,
@@ -71,7 +70,7 @@ describe("normalizeOrder", () => {
     expect(result.success).toBe(true);
   });
 
-  it("maps top-level order identity fields correctly", () => {
+  it("maps top-level order identity fields", () => {
     const order = normalizeOrder(minimalOrder, "4");
     expect(order.externalId).toBe("COM107627");
     expect(order.status).toBe("confirmed");
@@ -108,17 +107,17 @@ describe("normalizeOrder", () => {
     expect(order.shipments[0].items[0].sku).toBe("103660");
   });
 
-  it("maps item fields correctly", () => {
+  it("maps item fields without lineId or marketplace", () => {
     const order = normalizeOrder(minimalOrder, "4");
     const item = order.shipments[0].items[0];
     expect(item.externalId).toBe("13989");
-    expect(item.lineId).toBe("1768368");
     expect(item.barcode).toBeNull();
     expect(item.unitPrice.exclVat).toBe(149);
     expect(item.unitPrice.vatRate).toBe(20);
     expect(item.totalPrice.exclVat).toBe(149);
     expect(item.ecotax).toBe(4.88);
-    expect(item.marketplace?.productId).toBe("145");
+    expect((item as any).lineId).toBeUndefined();
+    expect((item as any).marketplace).toBeUndefined();
   });
 
   it("maps invoices and quotes from linkedObjectsIds", () => {
@@ -127,24 +126,25 @@ describe("normalizeOrder", () => {
     expect(order.quotes[0].erpId).toBe(480286);
   });
 
-  it("maps metadata with erpOrderId not dolibarrOrderId", () => {
+  it("uses erpShipmentIds array and erpQuoteIds array in metadata", () => {
     const order = normalizeOrder(minimalOrder, "4");
     expect(order.metadata.erpOrderId).toBe(325347);
-    expect(order.metadata.erpShipmentId).toBe(335069);
-    expect(order.metadata.erpQuoteId).toBe(480286);
+    expect(order.metadata.erpShipmentIds).toEqual([335069]);
+    expect(order.metadata.erpQuoteIds).toEqual([480286]);
     expect(order.metadata.version).toBe("3.0");
     expect(order.metadata.source).toBe("dolibarr");
+    expect((order.metadata as any).entity).toBeUndefined();
   });
 
-  it("produces empty shipments array when no expedition linked", () => {
-    const orderNoShipment = { ...minimalOrder, linkedObjectsIds: {} };
-    const order = normalizeOrder(orderNoShipment, "4");
+  it("produces empty arrays when no expedition or quote linked", () => {
+    const order = normalizeOrder({ ...minimalOrder, linkedObjectsIds: {} }, "4");
     expect(order.shipments).toHaveLength(0);
+    expect(order.metadata.erpShipmentIds).toEqual([]);
+    expect(order.metadata.erpQuoteIds).toEqual([]);
   });
 
-  it("uses unknown shop id when entity not in SHOP_MAP", () => {
-    const order = normalizeOrder(minimalOrder, "99");
-    expect(order.shop).toBe("unknown");
+  it("uses unknown shop when entity not in SHOP_MAP", () => {
+    expect(normalizeOrder(minimalOrder, "99").shop).toBe("unknown");
   });
 });
 
