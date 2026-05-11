@@ -6,7 +6,7 @@ const minimalOrder = {
   status: "confirmed",
   orderDate: "2026-04-01T12:00:00.000Z",
   shop: "negostock_com",
-  salesperson: { externalId: "52", firstName: null, lastName: null, email: null },
+  salesperson: { firstName: null, lastName: null, email: null },
   customer: {
     externalId: "371726", company: "SICAE", firstName: "Cindy", lastName: "Bernhard",
     email: null, phone: "", vatNumber: "", companyNumber: "",
@@ -33,8 +33,8 @@ const minimalOrder = {
       externalId: "EXCOM020129",
       erpId: 335069,
       status: "dispatched",
-      carrier: { name: "Kuehne Nagel", code: "kuehne_nagel", ediClass: "ediKuehne" },
-      warehouse: { code: "wh_ecommerce" },
+      carrier: { name: "Kuehne Nagel", code: "kuehne_nagel" },
+      warehouse: { name: "wh_ecommerce" },
       deliveryMethod: {
         mode: "curbside", label: null, timeWindow: null,
         price: { exclVat: 65.00, inclVat: 78.00 },
@@ -60,7 +60,7 @@ const minimalOrder = {
           quantity: 1,
           unitPrice:  { exclVat: 149.00, inclVat: 178.80, vatRate: 20 },
           totalPrice: { exclVat: 149.00, inclVat: 178.80 },
-          ecotax: 4.88, weight: 37.5, volume: null,
+          ecotax: 4.88, weight: 37.5, volume: null, components: null,
         },
       ],
     },
@@ -75,6 +75,24 @@ const minimalOrder = {
     processedAt: "2026-05-11T10:00:00.000Z",
   },
 };
+
+describe("NormalizedOrderSchema shape", () => {
+  it("does not include carrier.ediClass in shipment carrier", () => {
+    const shape = NormalizedOrderSchema.shape.shipments.element.shape.carrier.shape;
+    expect("ediClass" in shape).toBe(false);
+  });
+
+  it("has warehouse.name not warehouse.code", () => {
+    const shape = NormalizedOrderSchema.shape.shipments.element.shape.warehouse.shape;
+    expect("name" in shape).toBe(true);
+    expect("code" in shape).toBe(false);
+  });
+
+  it("does not include salesperson.externalId", () => {
+    const shape = NormalizedOrderSchema.shape.salesperson.shape;
+    expect("externalId" in shape).toBe(false);
+  });
+});
 
 describe("NormalizedOrderSchema v3", () => {
   it("accepts a fully valid order", () => {
@@ -98,7 +116,7 @@ describe("NormalizedOrderSchema v3", () => {
   });
 
   it("accepts enriched salesperson", () => {
-    const o = { ...minimalOrder, salesperson: { externalId: "52", firstName: "Isabelle", lastName: "Motte", email: "contact@gosto.com" } };
+    const o = { ...minimalOrder, salesperson: { firstName: "Isabelle", lastName: "Motte", email: "contact@gosto.com" } };
     expect(NormalizedOrderSchema.safeParse(o).success).toBe(true);
   });
 

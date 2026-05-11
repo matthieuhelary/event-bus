@@ -1,7 +1,6 @@
 import { z } from "zod";
 
 const SalespersonSchema = z.object({
-  externalId: z.string(),
   firstName: z.string().nullable(),
   lastName: z.string().nullable(),
   email: z.string().nullable(),
@@ -43,6 +42,16 @@ const UnitPriceSchema = z.object({
   vatRate: z.number(),
 });
 
+const KitComponentSchema = z.object({
+  externalId: z.string(),
+  sku: z.string(),
+  barcode: z.string().nullable(),
+  name: z.string(),
+  quantity: z.number(),
+  weight: z.number(),
+  volume: z.number().nullable(),
+});
+
 const ShipmentItemSchema = z.object({
   externalId: z.string(),
   sku: z.string(),
@@ -54,6 +63,7 @@ const ShipmentItemSchema = z.object({
   ecotax: z.number(),
   weight: z.number(),
   volume: z.number().nullable(),
+  components: z.array(KitComponentSchema).nullable(),
 });
 
 const ShipmentSchema = z.object({
@@ -63,10 +73,9 @@ const ShipmentSchema = z.object({
   carrier: z.object({
     name: z.string(),
     code: z.string(),
-    ediClass: z.string().nullable(),
   }),
   warehouse: z.object({
-    code: z.string(),
+    name: z.string(),
   }),
   deliveryMethod: z.object({
     mode: z.string(),
