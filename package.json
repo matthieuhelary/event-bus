@@ -5,12 +5,14 @@
   "scripts": {
     "test": "vitest run",
     "test:watch": "vitest",
-    "smoke": "npx tsx scripts/smoke-test-dolibarr.ts"
+    "smoke": "npx tsx scripts/smoke-test-dolibarr.ts",
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@trigger.dev/sdk": "^4.4.5",
+    "@platform/adapters-dolibarr": "workspace:*",
     "@platform/schema": "workspace:*",
-    "@platform/adapters-dolibarr": "workspace:*"
+    "@trigger.dev/sdk": "^4.4.5",
+    "zod": "^3.22.0"
   },
   "devDependencies": {
     "@trigger.dev/build": "^4.4.5",
